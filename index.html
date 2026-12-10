@@ -2004,19 +2004,38 @@ $('lineaVista').onclick = e => {
   const b = e.target.closest('[data-l]'); if (!b) return;
   if (b.dataset.l === 'ok') guardarLinea(); else editarLinea();
 };
-let rec = null;
+let rec = null, recTimer = null;
+// En la app instalada del iPhone el dictado de la pagina se traba: ahi se usa el microfono del teclado
+const appIPhone = navigator.standalone === true || (/iPhone|iPad|iPod/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches);
+function pararMic(msg){
+  clearTimeout(recTimer); recTimer = null;
+  const r = rec; rec = null;
+  if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {} }
+  $('mic').classList.remove('on');
+  if (msg) toast(msg);
+  actualizarLinea();
+}
+function dictarConTeclado(){ $('linea').focus(); toast('Toca el 🎤 de tu teclado y dime qué gastaste'); }
 $('mic').onclick = () => {
+  if (rec) { pararMic(); return; }                       // tocar otra vez siempre lo detiene
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (rec) { rec.stop(); return; }
-  if (!Rec) { $('linea').focus(); toast('Toca el 🎤 de tu teclado y dime qué gastaste'); return; }
+  if (!Rec || appIPhone) { dictarConTeclado(); return; }
   try {
     rec = new Rec(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-    rec.onresult = e => { $('linea').value = [...e.results].map(r => r[0].transcript).join(' ').trim(); actualizarLinea(); };
-    rec.onerror = e => toast(/not-allowed|service-not-allowed/.test(e.error) ? 'Sin permiso de micrófono: usa el 🎤 del teclado' : 'No te escuché bien, intenta otra vez');
-    rec.onend = () => { rec = null; $('mic').classList.remove('on'); actualizarLinea(); };
+    rec.onresult = e => {
+      $('linea').value = [...e.results].map(r => r[0].transcript).join(' ').trim(); actualizarLinea();
+      clearTimeout(recTimer); recTimer = setTimeout(() => pararMic(), 2500);   // 2.5 s callado: termina
+    };
+    rec.onerror = e => pararMic(/not-allowed|service-not-allowed/.test(e.error) ? 'Sin permiso de micrófono: usa el 🎤 del teclado' : 'No te escuché bien, intenta otra vez');
+    rec.onend = () => pararMic();
     rec.start(); $('mic').classList.add('on'); toast('Te escucho… dime qué gastaste');
-  } catch (err) { rec = null; $('mic').classList.remove('on'); $('linea').focus(); toast('Toca el 🎤 de tu teclado para dictar'); }
+    recTimer = setTimeout(() => {                         // si no oye nada en 8 s, se corta solo
+      const nada = !$('linea').value.trim();
+      pararMic(nada ? 'No te escuché. Usa el 🎤 del teclado' : '');
+    }, 8000);
+  } catch (err) { pararMic(); dictarConTeclado(); }
 };
+document.addEventListener('visibilitychange', () => { if (document.hidden && rec) pararMic(); });
 $('racha').onclick = () => toast(`🔥 Llevas ${$('racha').dataset.n} días seguidos registrando. ¡Sigue así!`);
 // Explicaciones (i): se atienden antes que cualquier otro toque
 document.addEventListener('click', e => {

@@ -1,6 +1,6 @@
 // Guarda la app en el telefono para que abra sin internet.
 // Con internet siempre trae la version mas nueva; sin internet usa la guardada.
-const CACHE = 'gastos-v14';
+const CACHE = 'gastos-v15';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
