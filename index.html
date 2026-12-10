@@ -237,6 +237,20 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .emojis button.on{border-color:var(--brand-2)}
 .nota{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
 .sinc{font-size:14px;margin:2px 2px 8px;line-height:1.4}
+/* Ajustes por paginas */
+.ajcab{display:flex;align-items:center;gap:6px;min-height:34px;margin:0 0 10px}
+.ajcab b{flex:1;font-size:18px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ajcab button{font-size:15px;font-weight:600;color:var(--brand-2);padding:6px 12px 6px 0;white-space:nowrap;border-right:1px solid var(--line);margin-right:4px}
+.menu .item{padding:11px 2px}
+.menu .item .e{font-size:22px}
+.menu .item .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu .item .m{color:var(--muted);font-size:20px;font-weight:400}
+#listaCats{margin:0}
+#listaCats .chip{padding:9px 2px 7px}
+.cabeza2{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cabeza2 .titulo,.cabeza2 .tipo{flex:1;margin:0}
+.acciones.dos{display:flex;gap:8px}
+.acciones.dos > *{flex:1;margin:0;padding:14px}
 .sinc.err{color:var(--danger)}
 #nube{font-size:15px;margin-left:auto;opacity:.9;padding:0 2px;cursor:pointer}
 
@@ -417,35 +431,45 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 <!-- Hoja: ajustes -->
 <div class="hoja" id="hojaAjustes">
   <div class="asa"></div>
-  <h2 style="margin-top:6px">Ajustes</h2>
-  <div class="ajuste">
-    <label for="nombre">Tu nombre (para saludarte)</label>
-    <div class="fila" style="margin:0"><input id="nombre" placeholder="Ej. Abiel" maxlength="30" autocomplete="given-name"></div>
-  </div>
-  <div class="ajuste">
-    <label for="presu">Presupuesto por quincena (deja vacío si no quieres)</label>
-    <div class="fila" style="margin:0"><input id="presu" inputmode="decimal" placeholder="Ej. 6000"></div>
-  </div>
-  <div class="ajuste">
-    <span class="lbl2">Tarjetas de crédito y vales</span>
-    <div class="lista" id="listaCtas"></div>
-    <div class="fila" style="margin:0">
-      <button class="btn2" id="nuevaTdc">＋ Tarjeta de crédito</button>
-      <button class="btn2" id="nuevoVale">＋ Vales</button>
+  <div class="ajcab"><button id="ajAtras" hidden>‹ Ajustes</button><b id="ajTitulo">Ajustes</b></div>
+
+  <!-- Menu principal: todo cabe sin deslizar -->
+  <div class="ajpag" data-pag="menu">
+    <div class="fila">
+      <div class="campo"><label for="nombre">Tu nombre</label><input id="nombre" placeholder="Ej. Abiel" maxlength="30" autocomplete="given-name"></div>
+      <div class="campo"><label for="presu">Presupuesto quincenal</label><input id="presu" inputmode="decimal" placeholder="Opcional"></div>
+    </div>
+    <div class="lista card menu" id="ajMenu">
+      <button class="item" data-aj="ctas"><span class="e">💳</span><span class="t"><b>Tarjetas y vales</b><span id="rCtas"></span></span><span class="m">›</span></button>
+      <button class="item" data-aj="fijos"><span class="e">📌</span><span class="t"><b>Fijos de cada quincena</b><span id="rFijos"></span></span><span class="m">›</span></button>
+      <button class="item" data-aj="cats"><span class="e">🏷️</span><span class="t"><b>Categorías</b><span id="rCats"></span></span><span class="m">›</span></button>
+      <button class="item" data-aj="sinc"><span class="e">☁️</span><span class="t"><b>Sincronizar cel y compu</b><span id="rSinc"></span></span><span class="m">›</span></button>
+      <button class="item" data-aj="datos"><span class="e">💾</span><span class="t"><b>Respaldo y Excel</b><span>Exportar, descargar o restaurar</span></span><span class="m">›</span></button>
+      <button class="item" id="verPasos"><span class="e">🚀</span><span class="t"><b>Ver primeros pasos</b><span>Lo que te falta configurar</span></span><span class="m">›</span></button>
     </div>
   </div>
-  <div class="ajuste">
-    <span class="lbl2">Fijos de cada quincena (sueldo, renta, celular…)</span>
-    <div class="lista" id="listaFijos"></div>
+
+  <div class="ajpag" data-pag="ctas" hidden>
+    <div class="lista card" id="listaCtas"></div>
+    <div class="fila" style="margin-top:10px">
+      <button class="btn2" id="nuevaTdc" style="margin:0">＋ Tarjeta de crédito</button>
+      <button class="btn2" id="nuevoVale" style="margin:0">＋ Vales</button>
+    </div>
+  </div>
+
+  <div class="ajpag" data-pag="fijos" hidden>
+    <p class="nota" style="margin:0 2px 8px">Sueldo, renta, diezmo, celular… Cada quincena los cargas con un toque.</p>
+    <div class="lista card" id="listaFijos"></div>
     <button class="btn2" id="nuevoFijo">＋ Agregar fijo</button>
   </div>
-  <div class="ajuste">
-    <span class="lbl2">Categorías de gastos</span>
-    <div class="lista" id="listaCats"></div>
+
+  <div class="ajpag" data-pag="cats" hidden>
+    <p class="nota" style="margin:0 2px 8px">Toca una para cambiarle el nombre o el ícono.</p>
+    <div class="chips" id="listaCats"></div>
     <button class="btn2" id="nuevaCat">＋ Nueva categoría</button>
   </div>
-  <div class="ajuste">
-    <span class="lbl2">Sincronizar entre celular y compu</span>
+
+  <div class="ajpag" data-pag="sinc" hidden>
     <div class="sinc" id="sEstado"></div>
     <div id="sForm">
       <div class="fila"><div class="campo"><label for="sToken">Token de GitHub</label><input id="sToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
@@ -457,79 +481,80 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
       <button class="btn2" id="sQuitar">Desconectar este dispositivo</button>
     </div>
   </div>
-  <button class="btn2" id="verPasos">🚀 Ver primeros pasos</button>
-  <button class="btn2" id="csv">📊 Exportar a Excel (CSV)</button>
-  <button class="btn2" id="respaldo">💾 Descargar respaldo</button>
-  <button class="btn2" id="restaurar">📂 Restaurar respaldo</button>
-  <input type="file" id="archivo" accept=".json,application/json" hidden>
-  <p class="nota">Tus datos se guardan en este dispositivo y funcionan sin internet. Si conectas la sincronización,
-    también se guardan en tu repositorio privado de GitHub y se comparten con tus otros dispositivos.
-    Aun así, descarga un respaldo de vez en cuando.</p>
-  <button class="guardar" id="cerrarAjustes">Listo</button>
+
+  <div class="ajpag" data-pag="datos" hidden>
+    <button class="btn2" id="csv" style="margin-top:0">📊 Exportar a Excel (CSV)</button>
+    <button class="btn2" id="respaldo">💾 Descargar respaldo</button>
+    <button class="btn2" id="restaurar">📂 Restaurar respaldo</button>
+    <input type="file" id="archivo" accept=".json,application/json" hidden>
+    <p class="nota">Tus datos se guardan en este dispositivo y funcionan sin internet. Si conectas la sincronización,
+      también se guardan en tu repositorio privado de GitHub y se comparten con tus otros dispositivos.
+      Aun así, descarga un respaldo de vez en cuando.</p>
+  </div>
+
+  <div class="acciones"><button class="guardar" id="cerrarAjustes">Listo</button></div>
 </div>
 
 <!-- Hoja: tarjeta de credito o vales -->
 <div class="hoja" id="hojaCuenta">
   <div class="asa"></div>
-  <div class="titulo" id="ctTitulo"></div>
+  <div class="cabeza2"><div class="titulo" id="ctTitulo"></div><button class="tacho" id="ctBorrar" hidden aria-label="Eliminar">🗑️</button></div>
   <div class="emojis" id="ctEmojis" style="grid-template-columns:repeat(8,1fr)"></div>
   <div class="fila"><div class="campo"><label for="ctNombre">Nombre</label><input id="ctNombre" placeholder="Ej. BBVA Azul" maxlength="18"></div></div>
-  <div id="ctCredito">
-    <div class="fila">
-      <div class="campo"><label for="ctCorte">Día de corte</label><input id="ctCorte" inputmode="numeric" placeholder="Ej. 15"></div>
-      <div class="campo"><label for="ctPago">Día límite de pago</label><input id="ctPago" inputmode="numeric" placeholder="Ej. 5"></div>
-    </div>
-    <div class="fila"><div class="campo"><label for="ctLimite">Límite de crédito (opcional)</label><input id="ctLimite" inputmode="decimal" placeholder="Ej. 30000"></div></div>
+  <div class="fila" id="ctCredito">
+    <div class="campo"><label for="ctCorte">Día de corte</label><input id="ctCorte" inputmode="numeric" placeholder="Ej. 15"></div>
+    <div class="campo"><label for="ctPago">Día límite de pago</label><input id="ctPago" inputmode="numeric" placeholder="Ej. 5"></div>
   </div>
   <div id="ctVales">
-    <div class="fila"><div class="campo"><label for="ctRecarga">Te depositan</label><input id="ctRecarga" inputmode="decimal" placeholder="Ej. 2800"></div></div>
-    <span class="lbl2">¿Cuándo te depositan?</span>
-    <div class="tipo" id="ctCuando">
+    <span class="lbl2" style="margin-top:0">¿Cuándo te depositan?</span>
+    <div class="tipo" id="ctCuando" style="margin-bottom:10px">
       <button data-c="q1">1ª quincena</button>
       <button data-c="q2">2ª quincena</button>
       <button data-c="ambas">Las dos</button>
     </div>
   </div>
-  <div class="fila" style="margin-top:10px"><div class="campo"><label for="ctInicial" id="ctInicialLbl"></label><input id="ctInicial" inputmode="decimal" placeholder="0"></div></div>
-  <p class="nota" id="ctAyuda"></p>
-  <button class="guardar" id="ctGuardar" disabled>Guardar</button>
-  <button class="borrar" id="ctBorrar" hidden>Eliminar</button>
-  <button class="btn2" id="ctCancelar">Cancelar</button>
+  <div class="fila">
+    <div class="campo" id="ctLimiteC"><label for="ctLimite">Límite (opcional)</label><input id="ctLimite" inputmode="decimal" placeholder="Ej. 30000"></div>
+    <div class="campo" id="ctRecargaC"><label for="ctRecarga">Te depositan</label><input id="ctRecarga" inputmode="decimal" placeholder="Ej. 2800"></div>
+    <div class="campo"><label for="ctInicial" id="ctInicialLbl"></label><input id="ctInicial" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <p class="nota" id="ctAyuda" style="margin-top:2px"></p>
+  <div class="acciones dos"><button class="btn2" id="ctCancelar">Cancelar</button><button class="guardar" id="ctGuardar" disabled>Guardar</button></div>
 </div>
 
 <!-- Hoja: fijo -->
 <div class="hoja" id="hojaFijo">
   <div class="asa"></div>
-  <div class="tipo" id="tipoFijo">
-    <button data-t="g">Gasto fijo</button>
-    <button data-t="i">Ingreso fijo</button>
+  <div class="cabeza2">
+    <div class="tipo" id="tipoFijo">
+      <button data-t="g">Gasto fijo</button>
+      <button data-t="i">Ingreso fijo</button>
+    </div>
+    <button class="tacho" id="fBorrar" hidden aria-label="Eliminar">🗑️</button>
   </div>
-  <div class="fila" style="margin-top:10px">
+  <div class="fila">
     <input id="fNombre" placeholder="Nombre (ej. Renta, Sueldo)" maxlength="40">
     <input id="fMonto" inputmode="decimal" placeholder="Monto" style="flex:0 0 120px">
   </div>
-  <div class="chips" id="fChips"></div>
-  <div class="chips p" id="fPago"></div>
-  <span class="lbl2">¿En qué quincena va?</span>
+  <div class="chips c" id="fChips"></div>
+  <div class="pills" id="fPago"></div>
+  <span class="lbl2" style="margin-top:0">¿En qué quincena va?</span>
   <div class="tipo" id="fCuando">
     <button data-c="q1">1ª</button>
     <button data-c="q2">2ª</button>
     <button data-c="ambas">Las dos</button>
   </div>
-  <button class="guardar" id="fGuardar" disabled>Guardar fijo</button>
-  <button class="borrar" id="fBorrar" hidden>Eliminar fijo</button>
-  <button class="btn2" id="fCancelar">Cancelar</button>
+  <div class="acciones dos" style="margin-top:10px"><button class="btn2" id="fCancelar">Cancelar</button><button class="guardar" id="fGuardar" disabled>Guardar</button></div>
 </div>
 
 <!-- Hoja: categoria -->
 <div class="hoja" id="hojaCat">
   <div class="asa"></div>
-  <span class="lbl2" style="margin-top:6px">Elige un ícono</span>
-  <div class="emojis" id="emojis"></div>
+  <div class="cabeza2"><div class="titulo" id="cTitulo">Categoría</div><button class="tacho" id="cBorrar" hidden aria-label="Eliminar">🗑️</button></div>
   <div class="fila"><input id="cNombre" placeholder="Nombre de la categoría" maxlength="18"></div>
-  <button class="guardar" id="cGuardar" disabled>Guardar categoría</button>
-  <button class="borrar" id="cBorrar" hidden>Eliminar categoría</button>
-  <button class="btn2" id="cCancelar">Cancelar</button>
+  <span class="lbl2" style="margin-top:0">Elige un ícono</span>
+  <div class="emojis" id="emojis"></div>
+  <div class="acciones dos"><button class="btn2" id="cCancelar">Cancelar</button><button class="guardar" id="cGuardar" disabled>Guardar</button></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1257,8 +1282,13 @@ function pintarAjustes(){
       <span class="t"><b>${escapar(f.nombre || c.n)}</b><span>${CUANDO[f.cuando] || ''}${pagoDe(f.pago) ? ' · ' + escapar(pagoDe(f.pago).n) : ''}</span></span>
       <span class="m${f.tipo === 'i' ? ' ing' : ''}">${f.tipo === 'i' ? '+' : ''}${fmt(f.monto)}</span></button>`;
   }).join('') : `<div class="vacio" style="padding:10px">Aún no tienes fijos</div>`;
-  $('listaCats').innerHTML = datos.cats.filter(c => !c.oculta).map(c =>
-    `<button class="item" data-c="${escapar(c.id)}"><span class="e">${escapar(c.e)}</span><span class="t"><b>${escapar(c.n)}</b></span><span class="m">›</span></button>`).join('');
+  const cats = datos.cats.filter(c => !c.oculta);
+  $('listaCats').innerHTML = cats.map(c => `<button class="chip" data-c="${escapar(c.id)}"><span class="e">${escapar(c.e)}</span>${escapar(c.n)}</button>`).join('');
+  // Resumen de cada seccion en el menu
+  const nombres = l => l.length > 3 ? l.slice(0, 3).join(', ') + '…' : l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l.at(-1) : l.join('');
+  $('rCtas').textContent = ctas.length ? nombres(ctas.map(c => c.n)) : 'Agrega tus tarjetas de crédito y vales';
+  $('rFijos').textContent = datos.fijos.length ? `${datos.fijos.length} · ${nombres(datos.fijos.map(f => f.nombre || (f.tipo === 'i' ? ingDe(f.cat) : catDe(f.cat)).n))}` : 'Sueldo, renta, diezmo…';
+  $('rCats').textContent = `${cats.length} categorías · ${nombres(cats.map(c => c.n))}`;
 }
 // Solo guarda el presupuesto si lo cambiaste en la pantalla (evita borrar el que llegó por sincronización)
 let presuMostrado = '', nombreMostrado = '';
@@ -1273,10 +1303,21 @@ function guardarPresu(){ // solo guarda lo que cambiaste aqui (no pisa lo que ll
   if (!cambio) return;
   mostrarPresu(); guardar();
 }
-$('btnAjustes').onclick = () => { mostrarPresu(); $('sRepo').value = sinc.repo || REPO_DEF; pintarAjustes(); pintarSinc(); abrir('hojaAjustes'); };
+$('btnAjustes').onclick = () => { mostrarPresu(); $('sRepo').value = sinc.repo || REPO_DEF; pintarAjustes(); pintarSinc(); irAj('menu'); abrir('hojaAjustes'); };
 $('nube').onclick = e => { e.stopPropagation(); $('btnAjustes').click(); };
 $('cerrarAjustes').onclick = () => { guardarPresu(); cerrar(); pintar(); };
 function volverAjustes(){ pintarAjustes(); abrir('hojaAjustes'); pintar(); }
+const AJ_TIT = { menu: 'Ajustes', ctas: 'Tarjetas y vales', fijos: 'Fijos', cats: 'Categorías', sinc: 'Sincronizar', datos: 'Respaldo y Excel' };
+let ajPag = 'menu';
+function irAj(pag){
+  if (ajPag === 'menu' && pag !== 'menu') guardarPresu(); // guarda nombre y presupuesto al salir del menu
+  ajPag = pag;
+  document.querySelectorAll('#hojaAjustes .ajpag').forEach(d => d.hidden = d.dataset.pag !== pag);
+  $('ajAtras').hidden = pag === 'menu'; $('ajTitulo').textContent = AJ_TIT[pag];
+  $('hojaAjustes').scrollTop = 0;
+}
+$('ajMenu').onclick = e => { const b = e.target.closest('[data-aj]'); if (b) irAj(b.dataset.aj); };
+$('ajAtras').onclick = () => irAj('menu');
 
 /* ---------- Tarjetas de credito y vales ---------- */
 let ctEd = null;
@@ -1290,9 +1331,9 @@ function pintarCuenta(){
   const vale = ctEd.tipo === 'vales';
   $('ctTitulo').textContent = (ctEd.id ? 'Editar ' : 'Nueva ') + (vale ? 'tarjeta de vales' : 'tarjeta de crédito');
   $('ctEmojis').innerHTML = (vale ? EMOJIS_VALE : EMOJIS_TDC).map(e => `<button class="${e === ctEd.e ? 'on' : ''}" data-e="${e}">${e}</button>`).join('');
-  $('ctCredito').hidden = vale; $('ctVales').hidden = !vale;
+  $('ctCredito').hidden = vale; $('ctVales').hidden = !vale; $('ctLimiteC').hidden = vale; $('ctRecargaC').hidden = !vale;
   document.querySelectorAll('#ctCuando button').forEach(b => b.classList.toggle('on', b.dataset.c === ctEd.cuando));
-  $('ctInicialLbl').textContent = vale ? 'Saldo que tienes hoy en los vales' : 'Lo que debes hoy en esta tarjeta (opcional)';
+  $('ctInicialLbl').textContent = vale ? 'Saldo de hoy' : 'Debes hoy (opcional)';
   $('ctAyuda').textContent = vale
     ? 'Cada vez que pagues con vales, elige esta tarjeta como forma de pago. Esos gastos cuentan en lo gastado, pero no te bajan el disponible de tu dinero.'
     : 'Cuando compres con esta tarjeta, elígela como forma de pago. La app calcula cuánto pagar en cada corte; el monto exacto siempre es el de tu estado de cuenta. Si tienes compras a meses, regístralas como compra a meses y no las sumes en lo que debes hoy.';
@@ -1380,6 +1421,7 @@ function abrirCat(c){
   cEd = c ? {...c} : { id: null, e: null };
   $('cNombre').value = c?.n || '';
   $('cBorrar').hidden = !c;
+  $('cTitulo').textContent = c ? 'Editar categoría' : 'Nueva categoría';
   pintarCat(); abrir('hojaCat');
 }
 $('nuevaCat').onclick = () => abrirCat(null);
@@ -1532,6 +1574,7 @@ function pintarSinc(texto){
   $('nube').textContent = !conectado ? '' : sinc.error ? ' ⚠️' : ' ☁️';
   $('sForm').hidden = conectado; $('sListo').hidden = !conectado;
   $('sEstado').classList.toggle('err', !!(conectado && sinc.error && !texto));
+  $('rSinc').textContent = !conectado ? 'Sin conectar' : sinc.error ? '⚠️ Revisa la conexión' : sinc.ultimo ? `✅ Conectado · ${hace(sinc.ultimo)}` : '✅ Conectado';
   $('sEstado').textContent = texto || (!conectado ? 'Sin conectar: tus datos solo están en este dispositivo.'
     : sinc.error ? '⚠️ ' + sinc.error
     : sinc.ultimo ? `✅ Sincronizado ${hace(sinc.ultimo)} con ${sinc.repo}` : 'Conectado');
@@ -1588,9 +1631,8 @@ $('pasos').onclick = e => {
   const b = e.target.closest('[data-ir]'); if (!b) return;
   if (b.dataset.ir === 'sueldo') { abrirMov(null); edit.t = 'i'; edit.cat = null; pintarHoja(); return; }
   $('btnAjustes').click();
-  const el = { cuentas: $('listaCtas'), fijos: $('listaFijos'), presu: $('presu') }[b.dataset.ir];
-  $('hojaAjustes').scrollTop = el.closest('.ajuste').offsetTop - 12;
   if (b.dataset.ir === 'presu') $('presu').focus({ preventScroll: true });
+  else irAj(b.dataset.ir === 'cuentas' ? 'ctas' : 'fijos');
 };
 $('verPasos').onclick = () => {
   try { localStorage.removeItem(PKEY); } catch(e){}
