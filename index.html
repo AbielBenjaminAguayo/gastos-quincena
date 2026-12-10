@@ -97,6 +97,12 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .mov .m.abo{color:var(--muted)}
 .mov .m.vale{color:var(--vale)}
 .vacio{text-align:center;color:var(--muted);padding:26px 10px;font-size:14px}
+.mov .t .b{height:5px;background:var(--line);border-radius:5px;margin-top:6px;overflow:hidden}
+.mov .t .b i{display:block;height:100%;background:var(--brand-2);border-radius:5px}
+.mov .m small{display:block;font-size:11px;color:var(--muted);font-weight:500;text-align:right}
+.chips.m{grid-template-columns:repeat(7,1fr);gap:6px;margin-top:0}
+.chips.m .chip{padding:9px 0;font-size:14px;font-weight:600}
+.msiinfo{font-size:13px;color:var(--muted);margin:-2px 2px 10px}
 
 /* Boton agregar */
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);
@@ -213,6 +219,11 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     <div class="cuentas" id="ctas"></div>
   </section>
 
+  <section id="secMsi" hidden>
+    <h2>Compras a meses</h2>
+    <div class="card" id="msis"></div>
+  </section>
+
   <section>
     <h2>Por categoría</h2>
     <div class="card" id="cats"></div>
@@ -243,6 +254,12 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
   <div class="monto" id="monto"><small>$</small>0</div>
   <div class="chips" id="chips"></div>
   <div class="chips p" id="chipsPago"></div>
+  <div id="msiFila" hidden>
+    <span class="lbl2">¿A meses sin intereses?</span>
+    <div class="chips m" id="chipsMeses"></div>
+    <div class="fila" id="msiYaFila" hidden><div class="campo"><label for="msiYa">Mensualidades que ya pagaste (si la compra es de antes)</label><input id="msiYa" inputmode="numeric" placeholder="0"></div></div>
+    <div class="msiinfo" id="msiInfo"></div>
+  </div>
   <div class="fila">
     <input id="nota" placeholder="Nota (opcional)" maxlength="60">
     <input id="fecha" type="date">
@@ -415,7 +432,7 @@ let datos = {};
 let memoria = null;
 function normalizar(d){
   d = d && typeof d === 'object' ? d : {};
-  for (const k of ['gastos','ingresos','fijos','cuentas','abonos']) if (!Array.isArray(d[k])) d[k] = [];
+  for (const k of ['gastos','ingresos','fijos','cuentas','abonos','msi']) if (!Array.isArray(d[k])) d[k] = [];
   if (!Array.isArray(d.cats) || !d.cats.length) d.cats = CATS_BASE.map(c => ({...c}));
   if (!d.ultPago) d.ultPago = 'efectivo';
   if (!(d.presupuesto > 0)) d.presupuesto = null;
@@ -452,6 +469,7 @@ const pagoDe = id => PAGOS_BASE.find(p => p.id === id) || ctaDe(id);
 const catsVisibles = actual => datos.cats.filter(c => !c.oculta || c.id === actual);
 const pagosVisibles = actual => PAGOS_BASE.concat(datos.cuentas.filter(c => !c.oculta || c.id === actual).map(c => ({id:c.id, n:c.n, e:c.e})));
 const esVale = id => ctaDe(id)?.tipo === 'vales';
+const esCredito = id => ctaDe(id)?.tipo === 'credito';
 
 function chipsHTML(lista, sel, attr){
   return lista.map(c => `<button class="chip${c.id === sel ? ' on' : ''}" data-${attr}="${escapar(c.id)}"><span class="e">${escapar(c.e)}</span>${escapar(c.n)}</button>`).join('');
@@ -496,16 +514,41 @@ function cortesDe(c, hoyStr = hoyISO()){
   if (lim <= ult) lim = diaEn(y, mc + 1, c.diaPago);
   return { ult, ant, sig, lim };
 }
+/* ---------- Compras a meses: cada mensualidad cae en un corte ---------- */
+function primerCorte(c, fecha){
+  const [y, m] = fecha.split('-').map(Number);
+  let f = diaEn(y, m - 1, c.corte);
+  if (f < fecha) f = diaEn(y, m, c.corte);
+  return f;
+}
+function mensualidadesDe(m){
+  const c = ctaDe(m.cuenta);
+  let y, mes, dia;
+  if (c && c.corte) { const f = primerCorte(c, m.fecha).split('-').map(Number); y = f[0]; mes = f[1] - 1; dia = c.corte; }
+  else { const f = m.fecha.split('-').map(Number); y = f[0]; mes = f[1] - 1; dia = f[2]; }
+  const cuota = Math.floor(m.total / m.meses * 100) / 100;
+  const out = [];
+  for (let k = (m.ya || 0); k < m.meses; k++) {
+    const monto = k === m.meses - 1 ? Math.round((m.total - cuota * (m.meses - 1)) * 100) / 100 : cuota;
+    out.push({ id: `m:${m.id}:${k}`, msi: m.id, monto, cat: m.cat, pago: m.cuenta, creado: m.creado,
+      fecha: diaEn(y, mes + k, dia), nota: `${m.nota ? m.nota + ' · ' : ''}${k + 1} de ${m.meses} a meses` });
+  }
+  return out;
+}
+const mensualidades = () => datos.msi.flatMap(mensualidadesDe);
+const todosGastos = () => datos.gastos.concat(mensualidades());
+
 function estadoTdc(c){
   const k = cortesDe(c);
-  const compras = datos.gastos.filter(g => g.pago === c.id);
+  const compras = todosGastos().filter(g => g.pago === c.id);
   const pagos = datos.abonos.filter(a => a.cuenta === c.id);
   const delCorte = suma(compras.filter(g => g.fecha > k.ant && g.fecha <= k.ult));
-  const enCurso = suma(compras.filter(g => g.fecha > k.ult));
+  const enCurso = suma(compras.filter(g => g.fecha > k.ult && g.fecha <= k.sig));
+  const aMeses = suma(compras.filter(g => g.msi && g.fecha > k.sig));
   const pagado = suma(pagos.filter(a => a.fecha > k.ult));
   const saldo = (Number(c.inicial) || 0) + suma(compras) - suma(pagos);
   const porPagar = Math.max(0, Math.min(delCorte - pagado, saldo));
-  return { ...k, delCorte, enCurso, pagado, saldo, porPagar };
+  return { ...k, delCorte, enCurso, aMeses, pagado, saldo, porPagar };
 }
 function estadoVales(c){
   const usados = datos.gastos.filter(g => g.pago === c.id);
@@ -545,7 +588,7 @@ function pintar(){
   const nombreMes = `${MESES[vista.mes]} ${vista.anio}`;
   $('lblPeriodo').textContent = vista.modo === 'mes' ? nombreMes : `${r.ini}–${r.fin} ${nombreMes}`;
 
-  const gastos = datos.gastos.filter(g => enRango(r, g));
+  const gastos = todosGastos().filter(g => enRango(r, g));
   const ingresos = datos.ingresos.filter(g => enRango(r, g));
   const abonos = datos.abonos.filter(g => enRango(r, g));
   const tg = suma(gastos), ti = suma(ingresos);
@@ -604,9 +647,25 @@ function pintar(){
         : t.lim < hoyISO() ? `<b style="color:var(--danger)">Venció el ${fechaCorta(t.lim)}</b>` : `Por pagar antes del ${fechaCorta(t.lim)}`}</div>
       <div class="det">Corte del ${fechaCorta(t.ult)}: <b>${fmt(t.delCorte)}</b>${t.pagado ? ` · pagado <b>${fmt(t.pagado)}</b>` : ''}<br>
         Para el siguiente corte (${fechaCorta(t.sig)}): <b>${fmt(t.enCurso)}</b><br>
+        ${t.aMeses ? `Mensualidades por venir: <b>${fmt(t.aMeses)}</b><br>` : ''}
         Deuda total: <b>${fmt(t.saldo)}</b>${c.limite ? ` · disponible <b>${fmt(c.limite - t.saldo)}</b>` : ''}</div>
       ${c.limite ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}
       <button data-abono="${escapar(c.id)}">＋ Registrar pago</button></div>`;
+  }).join('');
+
+  // Compras a meses activas
+  const hoyS = hoyISO();
+  const activas = datos.msi.map(m => {
+    const ms = mensualidadesDe(m);
+    return { m, ms, cargadas: (m.ya || 0) + ms.filter(x => x.fecha <= hoyS).length, resta: suma(ms.filter(x => x.fecha > hoyS)) };
+  }).filter(x => x.resta > 0).sort((a,b) => b.resta - a.resta);
+  $('secMsi').hidden = !activas.length;
+  $('msis').innerHTML = activas.map(x => {
+    const c = catDe(x.m.cat), t = ctaDe(x.m.cuenta), sig = x.ms.find(s => s.fecha > hoyS);
+    return `<div class="mov" data-id="${escapar(x.ms[0].id)}" data-t="g"><span class="e">${escapar(c.e)}</span>
+      <div class="t"><b>${escapar(x.m.nota || c.n)}</b><span>${fmt(x.ms[0].monto)} al mes · van ${x.cargadas} de ${x.m.meses}${t ? ' · ' + escapar(t.n) : ''}${sig ? ' · sigue ' + fechaCorta(sig.fecha) : ''}</span>
+      <div class="b"><i style="width:${x.cargadas / x.m.meses * 100}%"></i></div></div>
+      <span class="m">${fmt(x.resta)}<small>por pagar</small></span></div>`;
   }).join('');
 
   // Por categoria
@@ -667,12 +726,14 @@ function movsHTML(lista, porDia){
 }
 function abrirDesdeLista(e){
   const m = e.target.closest('.mov'); if (!m) return;
+  if (m.dataset.id.startsWith('m:')) { const ms = datos.msi.find(x => x.id === m.dataset.id.split(':')[1]); if (ms) abrirMsi(ms); return; }
   if (m.dataset.t === 'a') { const a = datos.abonos.find(x => x.id === m.dataset.id); if (a) abrirAbono(ctaDe(a.cuenta), a); return; }
   const lista = m.dataset.t === 'i' ? datos.ingresos : datos.gastos;
   const g = lista.find(x => x.id === m.dataset.id);
   if (g) abrirMov(g, m.dataset.t);
 }
 $('movs').onclick = abrirDesdeLista;
+$('msis').onclick = abrirDesdeLista;
 $('ctas').onclick = e => { const b = e.target.closest('[data-abono]'); if (b) abrirAbono(ctaDe(b.dataset.abono), null); };
 
 /* ---------- Hojas ---------- */
@@ -681,7 +742,8 @@ function cerrar(){ $('velo').classList.remove('on'); document.querySelectorAll('
 $('velo').onclick = () => { if ($('hojaAjustes').classList.contains('on')) guardarPresu(); cerrar(); pintar(); };
 
 /* ---------- Agregar / editar gasto o ingreso ---------- */
-let edit = { id: null, t: 'g', texto: '0', cat: null, pago: 'efectivo' };
+let edit = { id: null, msiId: null, t: 'g', texto: '0', cat: null, pago: 'efectivo', meses: 0 };
+const OPC_MESES = [0, 3, 6, 9, 12, 18, 24];
 
 function pintarHoja(){
   const [ent, dec] = edit.texto.split('.');
@@ -690,8 +752,25 @@ function pintarHoja(){
   document.querySelectorAll('#tipoMov button').forEach(b => b.classList.toggle('on', b.dataset.t === edit.t));
   $('chips').innerHTML = chipsHTML(edit.t === 'i' ? INGS : catsVisibles(edit.cat), edit.cat, 'c');
   $('chipsPago').innerHTML = chipsHTML(pagosVisibles(edit.pago), edit.pago, 'p');
-  $('guardar').disabled = !(parseFloat(edit.texto) > 0 && edit.cat);
+  const credito = edit.t === 'g' && esCredito(edit.pago);
+  if (!credito) edit.meses = 0;
+  $('msiFila').hidden = !credito;
+  $('chipsMeses').innerHTML = OPC_MESES.map(n => `<button class="chip${n === edit.meses ? ' on' : ''}" data-n="${n}">${n || 'No'}</button>`).join('');
+  $('msiYaFila').hidden = !edit.meses;
+  const total = parseFloat(edit.texto);
+  if (edit.meses && total > 0) {
+    const ya = Math.min(parseInt($('msiYa').value, 10) || 0, edit.meses - 1);
+    const cuota = Math.floor(total / edit.meses * 100) / 100;
+    const c = ctaDe(edit.pago), f1 = primerCorte(c, $('fecha').value || hoyISO()).split('-').map(Number);
+    const sig = diaEn(f1[0], f1[1] - 1 + ya, c.corte);
+    $('msiInfo').textContent = ya ? `Te quedan ${edit.meses - ya} mensualidades de ${fmt(cuota)}; la siguiente cae en el corte del ${fechaCorta(sig)}.`
+      : `${edit.meses} mensualidades de ${fmt(cuota)}; la primera cae en el corte del ${fechaCorta(sig)}.`;
+  } else $('msiInfo').textContent = '';
+  $('guardar').disabled = !(total > 0 && edit.cat);
 }
+$('chipsMeses').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; edit.meses = Number(b.dataset.n); pintarHoja(); };
+$('msiYa').oninput = () => pintarHoja();
+$('fecha').onchange = () => pintarHoja();
 $('tipoMov').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.t === edit.t) return; edit.t = b.dataset.t; edit.cat = null; pintarHoja(); };
 $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; edit.cat = b.dataset.c; pintarHoja(); };
 $('chipsPago').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; edit.pago = b.dataset.p; pintarHoja(); };
@@ -713,8 +792,9 @@ $('teclado').onclick = e => {
 
 function abrirMov(g, t){
   const pagoValido = id => pagoDe(id) ? id : 'efectivo';
-  edit = g ? { id: g.id, t, texto: String(g.monto), cat: g.cat, pago: g.pago || pagoValido(datos.ultPago) }
-           : { id: null, t: 'g', texto: '0', cat: null, pago: pagoValido(datos.ultPago) };
+  edit = g ? { id: g.id, msiId: null, t, texto: String(g.monto), cat: g.cat, pago: g.pago || pagoValido(datos.ultPago), meses: 0 }
+           : { id: null, msiId: null, t: 'g', texto: '0', cat: null, pago: pagoValido(datos.ultPago), meses: 0 };
+  $('msiYa').value = '';
   $('tipoMov').hidden = !!g;
   $('nota').value = g?.nota || '';
   $('fecha').value = g?.fecha || hoyISO();
@@ -723,27 +803,52 @@ function abrirMov(g, t){
   pintarHoja(); abrir('hojaMov');
 }
 $('fab').onclick = () => abrirMov(null);
+function abrirMsi(m){
+  edit = { id: null, msiId: m.id, t: 'g', texto: String(m.total), cat: m.cat, pago: m.cuenta, meses: m.meses };
+  $('tipoMov').hidden = true;
+  $('nota').value = m.nota || '';
+  $('fecha').value = m.fecha;
+  $('msiYa').value = m.ya || '';
+  $('borrar').hidden = false;
+  $('guardar').textContent = 'Guardar cambios';
+  pintarHoja(); abrir('hojaMov');
+}
 
 function irAFecha(fecha){
   const [a, m, d] = fecha.split('-').map(Number);
   vista.anio = a; vista.mes = m - 1; if (vista.modo !== 'mes') vista.modo = d <= 15 ? 'q1' : 'q2';
 }
 $('guardar').onclick = () => {
-  const g = { monto: Math.round(parseFloat(edit.texto) * 100) / 100, cat: edit.cat, pago: edit.pago,
-              nota: $('nota').value.trim(), fecha: $('fecha').value || hoyISO() };
-  const lista = edit.t === 'i' ? datos.ingresos : datos.gastos;
-  const previo = edit.id && lista.find(x => x.id === edit.id);
-  if (previo) Object.assign(previo, g);
-  else lista.push({ id: nuevoId(), creado: Date.now(), ...g });
+  const monto = Math.round(parseFloat(edit.texto) * 100) / 100;
+  const fecha = $('fecha').value || hoyISO(), nota = $('nota').value.trim();
+  const meses = edit.t === 'g' && esCredito(edit.pago) ? (edit.meses || 0) : 0;
+  const editado = !!(edit.id || edit.msiId);
+  if (meses) {
+    if (edit.id) datos.gastos = datos.gastos.filter(g => g.id !== edit.id);   // gasto normal que pasa a meses
+    const rec = { total: monto, meses, ya: Math.min(parseInt($('msiYa').value, 10) || 0, meses - 1), cat: edit.cat, cuenta: edit.pago, fecha, nota };
+    const previo = edit.msiId && datos.msi.find(m => m.id === edit.msiId);
+    if (previo) Object.assign(previo, rec); else datos.msi.push({ id: nuevoId(), creado: Date.now(), ...rec });
+  } else {
+    if (edit.msiId) datos.msi = datos.msi.filter(m => m.id !== edit.msiId);  // compra a meses que pasa a gasto normal
+    const g = { monto, cat: edit.cat, pago: edit.pago, nota, fecha };
+    const lista = edit.t === 'i' ? datos.ingresos : datos.gastos;
+    const previo = edit.id && lista.find(x => x.id === edit.id);
+    if (previo) Object.assign(previo, g); else lista.push({ id: nuevoId(), creado: Date.now(), ...g });
+  }
   datos.ultPago = edit.pago;
-  guardar(); cerrar(); irAFecha(g.fecha); pintar();
-  const c = edit.t === 'i' ? ingDe(g.cat) : catDe(g.cat);
-  toast(previo ? 'Cambios guardados' : `${c.e} ${edit.t === 'i' ? '+' : ''}${fmt(g.monto)} guardado`);
+  guardar(); cerrar(); irAFecha(fecha); pintar();
+  const c = edit.t === 'i' ? ingDe(edit.cat) : catDe(edit.cat);
+  toast(editado ? 'Cambios guardados' : meses ? `${c.e} ${fmt(monto)} a ${meses} meses guardado` : `${c.e} ${edit.t === 'i' ? '+' : ''}${fmt(monto)} guardado`);
 };
 $('borrar').onclick = () => {
-  if (!confirm(edit.t === 'i' ? '¿Eliminar este ingreso?' : '¿Eliminar este gasto?')) return;
-  if (edit.t === 'i') datos.ingresos = datos.ingresos.filter(g => g.id !== edit.id);
-  else datos.gastos = datos.gastos.filter(g => g.id !== edit.id);
+  if (edit.msiId) {
+    if (!confirm('¿Eliminar esta compra a meses y todas sus mensualidades?')) return;
+    datos.msi = datos.msi.filter(m => m.id !== edit.msiId);
+  } else {
+    if (!confirm(edit.t === 'i' ? '¿Eliminar este ingreso?' : '¿Eliminar este gasto?')) return;
+    if (edit.t === 'i') datos.ingresos = datos.ingresos.filter(g => g.id !== edit.id);
+    else datos.gastos = datos.gastos.filter(g => g.id !== edit.id);
+  }
   guardar(); cerrar(); pintar(); toast('Eliminado');
 };
 
@@ -791,7 +896,7 @@ function abrirHist(){
 function pintarMeses(){
   const porMes = {};
   const add = (f, k, m) => { const key = f.slice(0,7); (porMes[key] ||= {g:0, i:0})[k] += m; };
-  datos.gastos.forEach(g => add(g.fecha, 'g', g.monto));
+  todosGastos().forEach(g => add(g.fecha, 'g', g.monto));
   datos.ingresos.forEach(g => add(g.fecha, 'i', g.monto));
   const actual = hoyISO().slice(0,7); porMes[actual] ||= {g:0, i:0};
   const claves = Object.keys(porMes).sort().reverse().slice(0, 24);
@@ -812,7 +917,7 @@ function buscar(){
   const q = sinAcentos($('hBuscar').value.trim());
   const [tc, idc] = ($('hCat').value || ':').split(':');
   const pg = $('hPago').value, desde = $('hDesde').value, hasta = $('hHasta').value;
-  let todos = datos.gastos.map(g => ({...g, t:'g'})).concat(datos.ingresos.map(g => ({...g, t:'i'})), datos.abonos.map(g => ({...g, t:'a'})));
+  let todos = todosGastos().map(g => ({...g, t:'g'})).concat(datos.ingresos.map(g => ({...g, t:'i'})), datos.abonos.map(g => ({...g, t:'a'})));
   todos = todos.filter(g => {
     if (tc && g.t !== tc) return false;
     if (idc && g.cat !== idc) return false;
@@ -876,7 +981,7 @@ function pintarCuenta(){
   $('ctInicialLbl').textContent = vale ? 'Saldo que tienes hoy en los vales' : 'Lo que debes hoy en esta tarjeta (opcional)';
   $('ctAyuda').textContent = vale
     ? 'Cada vez que pagues con vales, elige esta tarjeta como forma de pago. Esos gastos cuentan en lo gastado, pero no te bajan el disponible de tu dinero.'
-    : 'Cuando compres con esta tarjeta, elígela como forma de pago. La app calcula cuánto pagar en cada corte; el monto exacto siempre es el de tu estado de cuenta.';
+    : 'Cuando compres con esta tarjeta, elígela como forma de pago. La app calcula cuánto pagar en cada corte; el monto exacto siempre es el de tu estado de cuenta. Si tienes compras a meses, regístralas como compra a meses y no las sumes en lo que debes hoy.';
   validarCuenta();
 }
 function abrirCuenta(c, tipo){
@@ -905,7 +1010,7 @@ $('ctGuardar').onclick = () => {
   guardar(); volverAjustes(); toast(c.tipo === 'vales' ? 'Vales guardados 🎫' : 'Tarjeta guardada 💳');
 };
 $('ctBorrar').onclick = () => {
-  const usada = datos.gastos.some(g => g.pago === ctEd.id) || datos.abonos.some(a => a.cuenta === ctEd.id);
+  const usada = datos.gastos.some(g => g.pago === ctEd.id) || datos.abonos.some(a => a.cuenta === ctEd.id) || datos.msi.some(m => m.cuenta === ctEd.id);
   if (!confirm(usada ? 'Esta tarjeta tiene movimientos. Se va a ocultar, pero tu historial se queda igual. ¿Continuar?' : '¿Eliminar esta tarjeta?')) return;
   if (usada) ctaDe(ctEd.id).oculta = true; else datos.cuentas = datos.cuentas.filter(c => c.id !== ctEd.id);
   guardar(); volverAjustes(); toast('Tarjeta eliminada');
@@ -974,7 +1079,7 @@ $('cGuardar').onclick = () => {
   guardar(); volverAjustes(); toast('Categoría guardada');
 };
 $('cBorrar').onclick = () => {
-  const usada = datos.gastos.some(g => g.cat === cEd.id) || datos.fijos.some(f => f.cat === cEd.id);
+  const usada = datos.gastos.some(g => g.cat === cEd.id) || datos.fijos.some(f => f.cat === cEd.id) || datos.msi.some(m => m.cat === cEd.id);
   if (!confirm(usada ? 'Esta categoría tiene gastos. Se va a ocultar para nuevos gastos, pero tu historial se queda igual. ¿Continuar?' : '¿Eliminar esta categoría?')) return;
   if (usada) datos.cats.find(c => c.id === cEd.id).oculta = true;
   else datos.cats = datos.cats.filter(c => c.id !== cEd.id);
@@ -993,6 +1098,7 @@ function descargar(nombre, contenido, tipo){
 const celda = t => '"' + String(t == null ? '' : t).replace(/"/g, '""') + '"';
 $('csv').onclick = () => {
   const filas = datos.gastos.map(g => ['Gasto', g.fecha, catDe(g.cat).n, g.monto, pagoDe(g.pago)?.n || '', g.nota])
+    .concat(mensualidades().map(g => ['Mensualidad a meses', g.fecha, catDe(g.cat).n, g.monto, pagoDe(g.pago)?.n || '', g.nota]))
     .concat(datos.ingresos.map(g => ['Ingreso', g.fecha, ingDe(g.cat).n, g.monto, pagoDe(g.pago)?.n || '', g.nota]))
     .concat(datos.abonos.map(a => { const c = ctaDe(a.cuenta) || {}; return [c.tipo === 'vales' ? 'Recarga vales' : 'Pago tarjeta', a.fecha, '', a.monto, c.n || '', a.nota]; }))
     .sort((a,b) => a[1].localeCompare(b[1]));
