@@ -102,7 +102,37 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .mov .m small{display:block;font-size:11px;color:var(--muted);font-weight:500;text-align:right}
 .chips.m{grid-template-columns:repeat(7,1fr);gap:6px;margin-top:0}
 .chips.m .chip{padding:9px 0;font-size:14px;font-weight:600}
-.msiinfo{font-size:13px;color:var(--muted);margin:-2px 2px 10px}
+.msiinfo{font-size:12px;color:var(--muted);margin:-2px 2px 8px}
+/* Hoja de agregar compacta: todo cabe sin deslizar */
+#hojaMov{padding-top:8px}
+#hojaMov .asa{margin-bottom:8px}
+.cabeza{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.tipo.mini{flex:0 0 auto;flex-direction:column;margin:0}
+.tipo.mini button{padding:6px 12px;font-size:13px}
+.cabeza .monto{flex:1;min-width:0;font-size:40px;text-align:right;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cabeza .monto small{font-size:22px}
+.tacho{flex:0 0 auto;font-size:19px;width:42px;height:42px;border-radius:12px;background:var(--bg)}
+.chips.c{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,auto);
+  grid-auto-columns:calc((100% - 40px) / 6);gap:8px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}
+.chips.c::-webkit-scrollbar,.pills::-webkit-scrollbar{display:none}
+.chips.c .chip{padding:6px 2px 5px;font-size:10px;letter-spacing:-.2px;white-space:nowrap;text-overflow:ellipsis}
+.chips.c .chip .e{font-size:21px}
+.pills{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}
+.pills .chip{flex:0 0 auto;flex-direction:row;gap:5px;padding:7px 12px;font-size:13px;border-radius:20px;white-space:nowrap}
+.pills .chip .e{font-size:16px}
+#chipsMeses .chip{min-width:44px;justify-content:center;font-weight:600}
+#hojaMov .fila{margin-bottom:8px}
+#hojaMov .fila input{padding:9px 12px}
+#hojaMov .teclado{gap:6px}
+#hojaMov .teclado button{padding:9px 0;font-size:22px;border-radius:12px}
+.acciones{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:var(--card);
+  margin:0 -16px;padding:8px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.acciones .guardar{margin-top:0;padding:14px}
+@media (max-height:700px){
+  #hojaMov .teclado button{padding:6px 0;font-size:20px}
+  .cabeza .monto{font-size:34px}
+  .acciones .guardar{padding:12px}
+}
 
 /* Boton agregar */
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);
@@ -250,16 +280,18 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 <!-- Hoja: agregar / editar gasto o ingreso -->
 <div class="hoja" id="hojaMov">
   <div class="asa"></div>
-  <div class="tipo" id="tipoMov">
-    <button data-t="g">Gasto</button>
-    <button data-t="i">Ingreso</button>
+  <div class="cabeza">
+    <div class="tipo mini" id="tipoMov">
+      <button data-t="g">Gasto</button>
+      <button data-t="i">Ingreso</button>
+    </div>
+    <div class="monto" id="monto"><small>$</small>0</div>
+    <button class="tacho" id="borrar" hidden aria-label="Eliminar">🗑️</button>
   </div>
-  <div class="monto" id="monto"><small>$</small>0</div>
-  <div class="chips" id="chips"></div>
-  <div class="chips p" id="chipsPago"></div>
+  <div class="chips c" id="chips"></div>
+  <div class="pills" id="chipsPago"></div>
   <div id="msiFila" hidden>
-    <span class="lbl2">¿A meses sin intereses?</span>
-    <div class="chips m" id="chipsMeses"></div>
+    <div class="pills" id="chipsMeses"></div>
     <div class="fila" id="msiYaFila" hidden><div class="campo"><label for="msiYa">Mensualidades que ya pagaste (si la compra es de antes)</label><input id="msiYa" inputmode="numeric" placeholder="0"></div></div>
     <div class="msiinfo" id="msiInfo"></div>
   </div>
@@ -268,8 +300,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     <input id="fecha" type="date">
   </div>
   <div class="teclado" id="teclado"></div>
-  <button class="guardar" id="guardar" disabled>Guardar</button>
-  <button class="borrar" id="borrar" hidden>Eliminar</button>
+  <div class="acciones"><button class="guardar" id="guardar" disabled>Guardar</button></div>
 </div>
 
 <!-- Hoja: pago a tarjeta o recarga de vales -->
@@ -784,6 +815,13 @@ $('velo').onclick = () => { if ($('hojaAjustes').classList.contains('on')) guard
 
 /* ---------- Agregar / editar gasto o ingreso ---------- */
 let edit = { id: null, msiId: null, t: 'g', texto: '0', cat: null, pago: 'efectivo', meses: 0 };
+// Lo que mas usas aparece primero (ultimos 90 dias)
+function ordenarPorUso(lista, campo){
+  const d = new Date(); d.setDate(d.getDate() - 90);
+  const desde = iso(d.getFullYear(), d.getMonth(), d.getDate()), cuenta = {};
+  datos.gastos.forEach(g => { if (g.fecha >= desde) cuenta[g[campo]] = (cuenta[g[campo]] || 0) + 1; });
+  return lista.map((x, i) => [x, i]).sort((a, b) => (cuenta[b[0].id] || 0) - (cuenta[a[0].id] || 0) || a[1] - b[1]).map(a => a[0]);
+}
 const OPC_MESES = [0, 3, 6, 9, 12, 18, 24];
 
 function pintarHoja(){
@@ -791,8 +829,8 @@ function pintarHoja(){
   $('monto').innerHTML = `<small>$</small>${Number(ent).toLocaleString('es-MX')}${dec !== undefined ? '.' + dec : ''}`;
   $('monto').classList.toggle('ing', edit.t === 'i');
   document.querySelectorAll('#tipoMov button').forEach(b => b.classList.toggle('on', b.dataset.t === edit.t));
-  $('chips').innerHTML = chipsHTML(edit.t === 'i' ? INGS : catsVisibles(edit.cat), edit.cat, 'c');
-  $('chipsPago').innerHTML = chipsHTML(pagosVisibles(edit.pago), edit.pago, 'p');
+  $('chips').innerHTML = chipsHTML(edit.t === 'i' ? INGS : ordenarPorUso(catsVisibles(edit.cat), 'cat'), edit.cat, 'c');
+  $('chipsPago').innerHTML = chipsHTML(ordenarPorUso(pagosVisibles(edit.pago), 'pago'), edit.pago, 'p');
   const credito = edit.t === 'g' && esCredito(edit.pago);
   if (!credito) edit.meses = 0;
   $('msiFila').hidden = !credito;
