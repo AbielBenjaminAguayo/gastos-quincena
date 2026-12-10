@@ -1,6 +1,6 @@
-// Guarda la app en el iPhone para que abra sin internet.
-// Si cambias index.html, sube este numero (v2, v3...) para que se actualice.
-const CACHE = 'gastos-v1';
+// Guarda la app en el telefono para que abra sin internet.
+// Con internet siempre trae la version mas nueva; sin internet usa la guardada.
+const CACHE = 'gastos-v2';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,8 +14,16 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Primero intenta usar lo guardado; si no esta, va a internet.
+// Primero intenta internet (y actualiza lo guardado); si no hay, usa lo guardado.
 self.addEventListener('fetch', e => {
-  e.respondWith(caches.match(e.request, { ignoreSearch: true })
-    .then(r => r || fetch(e.request)));
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  e.respondWith(
+    fetch(e.request)
+      .then(r => {
+        if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); }
+        return r;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })
+        .then(r => r || caches.match('./index.html')))
+  );
 });
