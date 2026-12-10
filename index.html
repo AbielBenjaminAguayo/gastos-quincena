@@ -162,6 +162,33 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .tabbar .tab-mas .e{width:56px;height:56px;line-height:50px;border-radius:50%;background:var(--brand);color:#fff;font-size:30px;font-weight:400;
   margin-top:-28px;margin-bottom:0;box-shadow:0 6px 16px rgba(15,81,50,.35);border:3px solid var(--bg)}
 
+/* Escribe o dicta */
+.linea{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 12px;border-radius:18px;border:1.5px solid transparent;
+  background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,#5FD39A,#2E9E6A 45%,#7CC4FF) border-box;
+  box-shadow:0 6px 18px color-mix(in srgb,#2E9E6A 16%,transparent)}
+.linea .chispa{font-size:18px}
+.linea input{flex:1;min-width:0;border:0;background:none;font-size:16px;padding:9px 0;color:var(--ink);outline:none}
+.linea input::placeholder{color:var(--muted)}
+.mic{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#2E9E6A,#0F5132);color:#fff;font-size:18px}
+.mic.on{background:linear-gradient(135deg,#E5484D,#B4232A);animation:pulso 1.1s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}100%{box-shadow:0 0 0 14px rgba(229,72,77,0)}}
+.lvista{margin-top:8px}
+.vprev{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 12px;animation:entra .18s ease-out}
+@keyframes entra{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.vinfo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}
+.vinfo .e{font-size:26px;flex:0 0 auto}
+.vinfo .t{min-width:0}
+.vinfo b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vinfo b .ing{color:var(--brand-2)}
+.vinfo small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vok{flex:0 0 auto;background:var(--brand);color:#fff;font-weight:700;font-size:15px;padding:11px 14px;border-radius:12px}
+.vok:disabled{opacity:.35}
+.vhint{font-size:12px;color:var(--muted);margin:6px 4px 0;line-height:1.45}
+.vhint b{color:var(--ink);font-weight:600}
+.lchips{margin-top:8px}
+.lchips .chip{background:var(--card);border:1px solid var(--line)}
+.racha{flex:0 0 auto;font-size:13px;font-weight:700;color:#FFD9A8;background:rgba(255,255,255,.12);border-radius:10px;padding:2px 8px}
+
 /* Agregar rapido */
 .rapido{display:flex;gap:8px;overflow-x:auto;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}
 .rapido::-webkit-scrollbar{display:none}
@@ -277,7 +304,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 <body>
 <div class="app">
   <header>
-    <div class="saludo"><span id="saludo"></span><span id="nube"></span></div>
+    <div class="saludo"><span id="saludo"></span><button class="racha" id="racha" hidden></button><span id="nube"></span></div>
     <div class="top">
       <button class="iconbtn" id="prev" aria-label="Periodo anterior">‹</button>
       <span class="lbl" id="lblPeriodo"></span>
@@ -298,6 +325,16 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     <div class="estado" id="estado"><span class="sem" id="sem"></span><span class="txt" id="estadoTxt"></span><button class="info" data-ayuda="estado" aria-label="¿Qué es?">i</button></div>
     <div class="barra" id="barraWrap"><i id="barra"></i></div>
   </header>
+
+  <section id="secLinea">
+    <form class="linea" id="lineaForm" autocomplete="off">
+      <span class="chispa" aria-hidden="true">✨</span>
+      <input id="linea" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+             placeholder="¿Qué gastaste? Ej: tacos 180" aria-label="Escribe o dicta tu gasto">
+      <button type="button" class="mic" id="mic" aria-label="Dictar">🎤</button>
+    </form>
+    <div class="lvista" id="lineaVista" hidden></div>
+  </section>
 
   <section id="secPasos" hidden>
     <div class="card">
@@ -769,6 +806,250 @@ function cargarFijos(){
   toast(`${lista.length} movimiento${lista.length === 1 ? '' : 's'} cargado${lista.length === 1 ? '' : 's'} ✅`);
 }
 
+/* ---------- Registrar en una linea: escribe o dicta como hablas ---------- */
+const DIAS_SEM = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+const MESES_N = MESES.map(sinAcentos);
+const RELLENO = new Set('en de del con por para el la los las lo un una unos unas y a al mi mis me que fue tu su se ya otro otra'.split(' '));
+const SOBRA = new Set('pague gaste compre compra compras aprobada aprobado cargo realizaste realizo pesos peso mxn varos lana pagaste compraste importe total monto tarjeta credito'.split(' '));
+// Pistas: [categorias preferidas (la primera que tengas), palabras]
+const PISTAS = [
+  [['gasolina'], 'gasolina gasolinera pemex shell mobil g500 bp combustible diesel magna premium'],
+  [['super','súper','despensa'], 'super supermercado soriana walmart heb chedraui bodega aurrera costco sams smart despensa mandado mercado abarrotes'],
+  [['comida'], 'comida tacos taco tortas torta pizza hamburguesa burger cafe starbucks restaurante restaurant lonche desayuno almuerzo cena antojo elotes tamales pollo sushi snack refresco coca botana helado paleta tortillas carne asada carnitas gorditas oxxo'],
+  [['transporte'], 'uber didi camion metro metrorrey taxi pasaje transporte estacionamiento caseta peaje ecovia'],
+  [['luz','servicios'], 'luz cfe'],
+  [['agua','servicios'], 'agua sadm garrafon'],
+  [['gas','servicios'], 'gas'],
+  [['internet','servicios'], 'internet izzi totalplay telmex megacable'],
+  [['celular','telefono','servicios'], 'celular telcel att recarga'],
+  [['servicios'], 'netflix spotify disney youtube hbo prime naturgy servicio'],
+  [['salud'], 'farmacia doctor medico medicina consulta dentista similares benavides hospital laboratorio analisis'],
+  [['diezmo'], 'diezmo ofrenda iglesia'],
+  [['seguro'], 'seguro poliza gnp qualitas axa'],
+  [['placas'], 'placas tenencia refrendo'],
+  [['casa'], 'renta casa muebles ferreteria limpieza refri refrigerador lavadora secadora estufa microondas colchon sala comedor tele television pantalla'],
+  [['entretenimiento','diversion','salidas'], 'cine boliche concierto boletos'],
+  [['ropa'], 'ropa zapatos tenis camisa pantalon'],
+  [['mascotas','mascota'], 'perro gato veterinario croquetas'],
+].map(([cats, w]) => [cats, w.split(' ')]);
+const ING_PISTAS = [ // [categoria de ingreso, palabras que la delatan, palabras que se quitan de la nota]
+  ['sueldo', ['sueldo','quincena','nomina','salario','pagaron'], ['sueldo','pagaron','nomina','salario']],
+  ['ventas', ['venta','ventas','vendi'], ['venta','ventas','vendi']],
+  ['extra', ['extra','bono','aguinaldo','gane','reembolso'], ['extra','gane']],
+  ['otro', ['ingreso','cobre','depositaron','recibi','entrada'], ['ingreso','cobre','depositaron','recibi','entrada']],
+];
+const igualP = (a, b) => a === b || a + 's' === b || a + 'es' === b || b + 's' === a || b + 'es' === a;
+function hace90(){ const d = new Date(); d.setDate(d.getDate() - 90); return iso(d.getFullYear(), d.getMonth(), d.getDate()); }
+function pagoFavorito(cat){
+  const desde = hace90(), cuenta = {}, validos = new Set(pagosVisibles().map(p => p.id));
+  datos.gastos.forEach(g => { if (g.cat === cat && g.fecha >= desde && g.pago && !g.fijo) cuenta[g.pago] = (cuenta[g.pago] || 0) + 1; });
+  return Object.entries(cuenta).filter(([p]) => validos.has(p)).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+}
+function interpretar(texto){
+  const tk = String(texto).replace(/[“”"¿?¡!;()]/g, ' ').split(/\s+/).filter(Boolean)
+    .map(o => ({ o, n: sinAcentos(o).replace(/^[,.:]+|[,.:]+$/g, ''), usado: false }));
+  const N = i => tk[i]?.n || '';
+  const usar = (...is) => is.forEach(i => { if (tk[i]) tk[i].usado = true; });
+  const hoyS = hoyISO(), h0 = new Date(hoyS + 'T12:00');
+  const desplaza = dd => { const d = new Date(h0); d.setDate(d.getDate() + dd); return iso(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const valida = (a, m, d) => { const x = new Date(a, m, d, 12); return x.getDate() === d && x.getMonth() === ((m % 12) + 12) % 12 ? iso(x.getFullYear(), x.getMonth(), d) : null; };
+  const diaMes = (dia, mes) => { // la fecha pasada mas cercana con ese dia (y mes)
+    const a = h0.getFullYear(), m = mes ?? h0.getMonth();
+    let f = valida(a, m, dia);
+    if (f && f > hoyS) f = mes != null ? valida(a - 1, m, dia) : valida(m === 0 ? a - 1 : a, (m + 11) % 12, dia);
+    return f;
+  };
+  const esNum = n => /^\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?k?$/.test(n);
+  let fecha = hoyS, meses = 0, tipo = 'g', cat = null, como = null, pago = null;
+
+  // Fechas, meses, tarjetas *1234 y horas
+  for (let i = 0; i < tk.length; i++) {
+    const n = N(i); if (tk[i].usado) continue;
+    let m = n.match(/^(\d{1,2})(msi|meses)$/);
+    if (m || (/^\d{1,2}$/.test(n) && /^(meses|msi|mensualidades|quincenas)$/.test(N(i + 1)) && N(i + 1) !== 'quincenas')) {
+      const k = parseInt(m ? m[1] : n, 10), sig = m ? i + 1 : i + 2;
+      if (OPC_MESES.includes(k) && k) {
+        meses = k; usar(i); if (!m) usar(i + 1); if (N(i - 1) === 'a') usar(i - 1);
+        if (N(sig) === 'sin') usar(sig, sig + 1);
+      }
+      continue;
+    }
+    if (n === 'ayer') { if (N(i - 1) === 'de' && N(i - 2) === 'antes') { fecha = desplaza(-2); usar(i - 2, i - 1); } else fecha = desplaza(-1); usar(i); continue; }
+    if (n === 'antier' || n === 'anteayer') { fecha = desplaza(-2); usar(i); continue; }
+    if (n === 'hoy') { usar(i); continue; }
+    const ds = DIAS_SEM.indexOf(n);
+    if (ds >= 0) { fecha = desplaza(-((h0.getDay() - ds + 7) % 7)); usar(i); if (N(i - 1) === 'el') usar(i - 1); continue; }
+    if (/^\d{1,2}$/.test(n) && N(i + 1) === 'de' && MESES_N.includes(N(i + 2))) {
+      const f = diaMes(+n, MESES_N.indexOf(N(i + 2))); if (f) { fecha = f; usar(i, i + 1, i + 2); if (N(i - 1) === 'el') usar(i - 1); } continue;
+    }
+    if (n === 'el' && /^\d{1,2}$/.test(N(i + 1)) && !(N(i + 2) === 'de' && MESES_N.includes(N(i + 3)))
+        && tk.some((t, j) => j !== i + 1 && !t.usado && esNum(t.n))) {
+      const f = diaMes(+N(i + 1)); if (f) { fecha = f; usar(i, i + 1); i++; } continue;
+    }
+    m = n.match(/^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?$/);
+    if (m) { const f = diaMes(+m[1], +m[2] - 1); if (f) fecha = f; usar(i); continue; }
+    if (/^\d{1,2}:\d{2}/.test(n)) { usar(i); if (/^(am|pm|hrs|h)$/.test(N(i + 1))) usar(i + 1); continue; }
+    if (/^\*+\d{3,4}$/.test(n)) { usar(i); continue; }
+    if (n === 'terminacion' && /^\d{3,4}$/.test(N(i + 1))) { usar(i, i + 1); i++; continue; }
+  }
+
+  // Monto: el primero con $; si no, el mas grande
+  let mejor = null;
+  tk.forEach((t, i) => {
+    if (t.usado) return;
+    let n = t.n, signo = n.startsWith('$') || (N(i - 1) === '$' && !tk[i - 1].usado);
+    n = n.replace(/^\$/, '');
+    const m = n.match(/^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(k)?$/); if (!m) return;
+    let v = parseFloat(m[1].replace(/,/g, '') + (m[2] ? '.' + m[2] : '')); const idx = [i];
+    if (m[3] || N(i + 1) === 'mil') { v *= 1000; if (!m[3]) idx.push(i + 1); }
+    if (N(i - 1) === '$') idx.push(i - 1);
+    const c = { v, signo, idx };
+    if (!mejor || (c.signo && !mejor.signo) || (!c.signo && !mejor.signo && c.v > mejor.v)) mejor = c;
+  });
+  if (!mejor) { const i = tk.findIndex(t => !t.usado && t.n === 'mil'); if (i >= 0) mejor = { v: 1000, idx: [i] }; }
+  const monto = mejor && mejor.v > 0 ? Math.round(mejor.v * 100) / 100 : 0;
+  if (mejor) usar(...mejor.idx);
+
+  // Ingreso?
+  for (const [id, pistas, quita] of ING_PISTAS) {
+    const i = tk.findIndex(t => !t.usado && pistas.includes(t.n));
+    if (i >= 0) {
+      tipo = 'i'; cat = id; como = 'nombre';
+      tk.forEach(t => { if (!t.usado && quita.includes(t.n)) t.usado = true; });
+      break;
+    }
+  }
+
+  // Forma de pago
+  const pagos = pagosVisibles();
+  const ALIAS = { efectivo: ['efectivo', 'cash', 'efe'], tarjeta: ['debito', 'tdd'], transfer: ['transferencia', 'transfer', 'spei', 'transferi'] };
+  const GENERICAS = new Set(['tarjeta', 'credito', 'de', 'la', 'el', 'mi', 'tdc']);
+  const palabrasPago = p => ALIAS[p.id] || [...sinAcentos(p.n).split(/\s+/).filter(w => w.length >= 2 && !GENERICAS.has(w)),
+    ...(esVale(p.id) ? ['vales', 'vale'] : [])];
+  for (let i = 0; i < tk.length && !pago; i++) {
+    if (tk[i].usado) continue;
+    const p = pagos.find(p => palabrasPago(p).some(w => igualP(w, N(i))));
+    if (p) { pago = p.id; usar(i); }
+  }
+  if (!pago) {
+    const i = tk.findIndex(t => !t.usado && (t.n === 'credito' || t.n === 'tdc'));
+    const creditos = pagos.filter(p => esCredito(p.id));
+    if (i >= 0 && creditos.length === 1) { pago = creditos[0].id; usar(i); }
+  }
+
+  // Categoria: nombre exacto > lo que has escrito antes > pistas > por el monto
+  if (tipo === 'g') {
+    const vis = catsVisibles();
+    for (let i = 0; i < tk.length && !cat; i++) {
+      if (tk[i].usado || RELLENO.has(N(i))) continue;
+      const c = vis.find(c => igualP(sinAcentos(c.n), N(i)) || (sinAcentos(c.n).includes(' ') && sinAcentos(c.n) === N(i) + ' ' + N(i + 1)));
+      if (c) { cat = c.id; como = 'nombre'; usar(i); if (sinAcentos(c.n).includes(' ')) usar(i + 1); }
+    }
+    if (!cat) {
+      const libres = tk.filter(t => !t.usado && t.n.length >= 3 && !RELLENO.has(t.n) && !SOBRA.has(t.n) && !/^\d/.test(t.n)).map(t => t.n);
+      if (libres.length) {
+        const votos = {}, visIds = new Set(vis.map(c => c.id));
+        datos.gastos.forEach(g => {
+          if (!g.nota || !visIds.has(g.cat)) return;
+          const ws = sinAcentos(g.nota).split(/[^a-z0-9ñ]+/);
+          if (libres.some(l => ws.some(w => igualP(w, l)))) votos[g.cat] = (votos[g.cat] || 0) + 1;
+        });
+        const top = Object.entries(votos).sort((a, b) => b[1] - a[1])[0];
+        if (top) { cat = top[0]; como = 'historial'; }
+      }
+    }
+    if (!cat) {
+      const libres = tk.filter(t => !t.usado).map(t => t.n);
+      for (const [nombres, palabras] of PISTAS) {
+        if (!libres.some(l => palabras.some(w => igualP(w, l)))) continue;
+        const c = nombres.map(n => vis.find(c => sinAcentos(c.n) === sinAcentos(n) || c.id === sinAcentos(n))).find(Boolean);
+        if (c) { cat = c.id; como = 'pista'; break; }
+      }
+    }
+    const hayPalabras = tk.some(t => !t.usado && t.n.length >= 3 && !RELLENO.has(t.n) && !SOBRA.has(t.n) && !/^\d/.test(t.n));
+    if (!cat && monto && !hayPalabras) { // solo el monto: adivina por lo que sueles gastar con esa cantidad
+      const desde = hace90(), votos = {};
+      datos.gastos.forEach(g => { if (g.monto === monto && g.fecha >= desde && !g.fijo && vis.some(c => c.id === g.cat)) votos[g.cat] = (votos[g.cat] || 0) + 1; });
+      const top = Object.entries(votos).sort((a, b) => b[1] - a[1])[0];
+      if (top) { cat = top[0]; como = 'monto'; }
+    }
+  }
+
+  // Forma de pago si no la dijiste: la que usas para esa categoria
+  const valido = id => pagos.some(p => p.id === id) ? id : null;
+  if (!pago) pago = tipo === 'i' ? (valido('transfer') || 'efectivo') : ((cat && pagoFavorito(cat)) || valido(datos.ultPago) || 'efectivo');
+  if (!esCredito(pago) || tipo === 'i') meses = 0;
+
+  // Nota: lo que sobra, sin relleno en las orillas
+  let resto = tk.filter(t => !t.usado && !SOBRA.has(t.n) && t.n !== '$');
+  while (resto.length && RELLENO.has(resto[0].n)) resto.shift();
+  while (resto.length && RELLENO.has(resto.at(-1).n)) resto.pop();
+  let nota = resto.map(t => t.o).join(' ').replace(/[,.:]+$/, '').trim().slice(0, 60);
+  if (nota) nota = nota[0].toUpperCase() + nota.slice(1);
+  return { t: tipo, monto, cat, pago, nota, fecha, meses, como };
+}
+
+let lineaCat = null, lineaFoco = false;
+function borrador(){
+  const d = interpretar($('linea').value);
+  if (lineaCat && (d.t === 'i' ? INGS : datos.cats).some(c => c.id === lineaCat)) {
+    if (!d.cat || d.como !== 'nombre') { d.cat = lineaCat; d.como = 'elegida'; }
+  }
+  return d;
+}
+function actualizarLinea(){
+  const txt = $('linea').value.trim(), v = $('lineaVista');
+  if (!txt) {
+    lineaCat = null;
+    v.hidden = !lineaFoco;
+    v.innerHTML = `<div class="vhint">Escribe o dicta como hablas: <b>tacos 180</b> · <b>gasolina 350 efectivo</b> · <b>súper 1240 con BBVA ayer</b> · <b>me pagaron 9000</b><button class="info" data-ayuda="linea" aria-label="¿Cómo funciona?">i</button></div>`;
+    return;
+  }
+  const d = borrador(), ok = d.monto > 0 && d.cat;
+  const c = d.cat ? (d.t === 'i' ? ingDe(d.cat) : catDe(d.cat)) : null, p = pagoDe(d.pago);
+  const fechaTxt = d.fecha === hoyISO() ? 'Hoy' : diasEntre(d.fecha, hoyISO()) === 1 ? 'Ayer' : fechaCorta(d.fecha);
+  const montoTxt = d.monto ? `${d.t === 'i' ? '+' : ''}${fmt(d.monto)}` : '$ ¿cuánto?';
+  const detalle = [d.t === 'i' ? 'Ingreso' : '', p ? `${p.e} ${p.n}` : '', fechaTxt, d.meses ? `${fmt(Math.floor(d.monto / d.meses * 100) / 100)} al mes` : '', d.nota].filter(Boolean);
+  let html = `<div class="vprev"><button class="vinfo" data-l="editar"><span class="e">${c ? escapar(c.e) : '❓'}</span><span class="t">`
+    + `<b>${c ? escapar(c.n) : 'Elige categoría'} · <span class="${d.t === 'i' ? 'ing' : ''}">${montoTxt}</span>${d.meses ? ` a ${d.meses} meses` : ''}</b>`
+    + `<small>${escapar(detalle.join(' · '))}</small></span></button>`
+    + `<button class="vok" data-l="ok"${ok ? '' : ' disabled'}>Guardar</button></div>`;
+  if (!d.monto) html += `<div class="vhint">¿Cuánto fue? Escribe el monto, por ejemplo <b>350</b>.</div>`;
+  else if (!d.cat) html += `<div class="vhint">¿En qué fue? Elige una:</div><div class="pills lchips">${chipsHTML(d.t === 'i' ? INGS : ordenarPorUso(catsVisibles(), 'cat').slice(0, 12), null, 'lc')}</div>`;
+  else html += `<div class="vhint">${d.como === 'monto' ? '🤔 La categoría la adiviné por el monto. ' : ''}Si algo no cuadra, toca la vista previa para cambiarlo.</div>`;
+  v.innerHTML = html; v.hidden = false;
+}
+function limpiarLinea(){ $('linea').value = ''; lineaCat = null; actualizarLinea(); }
+function guardarLinea(){
+  const d = borrador(); if (!(d.monto > 0) || !d.cat) return false;
+  const id = nuevoId(), creado = Date.now();
+  let lista;
+  if (d.meses) { lista = 'msi'; datos.msi.push({ id, creado, total: d.monto, meses: d.meses, ya: 0, cat: d.cat, cuenta: d.pago, fecha: d.fecha, nota: d.nota }); }
+  else { lista = d.t === 'i' ? 'ingresos' : 'gastos'; datos[lista].push({ id, creado, monto: d.monto, cat: d.cat, pago: d.pago, nota: d.nota, fecha: d.fecha }); }
+  datos.ultPago = d.pago;
+  guardar(); $('linea').blur(); limpiarLinea(); irAFecha(d.fecha); pintar();
+  const c = d.t === 'i' ? ingDe(d.cat) : catDe(d.cat);
+  toast(`${c.e} ${c.n} ${d.t === 'i' ? '+' : ''}${fmt(d.monto)}${d.meses ? ` a ${d.meses} meses` : ''} guardado`, 'Deshacer', () => {
+    datos[lista] = datos[lista].filter(x => x.id !== id); guardar(); pintar(); toast('Listo, lo quité');
+  });
+  return true;
+}
+function editarLinea(){
+  const d = borrador();
+  abrirMov(null);
+  Object.assign(edit, { t: d.t, texto: d.monto ? String(d.monto) : '0', cat: d.cat, pago: d.pago, meses: d.meses, pagoManual: true });
+  $('nota').value = d.nota; $('fecha').value = d.fecha;
+  pintarHoja(); $('linea').blur(); limpiarLinea();
+}
+function racha(){
+  const dias = new Set();
+  [datos.gastos, datos.ingresos, datos.abonos, datos.msi].forEach(l => l.forEach(x => dias.add(x.fecha)));
+  const d = new Date(hoyISO() + 'T12:00'); let n = 0;
+  if (!dias.has(hoyISO())) d.setDate(d.getDate() - 1);
+  while (dias.has(iso(d.getFullYear(), d.getMonth(), d.getDate()))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
 /* ---------- Saludo, primeros pasos, agregar rapido y explicaciones ---------- */
 function saludoTexto(){
   const h = new Date().getHours();
@@ -811,6 +1092,7 @@ const AYUDA = {
   msi: ['Compras a meses', '<p>Cada mes solo cuenta como gasto la <b>mensualidad</b>, en la fecha de corte de tu tarjeta.</p><p><b>Por pagar</b> es lo que falta de la compra, y la barrita muestra cuántas mensualidades llevas.</p><p>Toca una para cambiarla.</p>'],
   cats: ['Por categoría', '<p>En qué se te fue el dinero en este periodo, de mayor a menor. La barra más larga es donde más gastaste.</p>'],
   pagos: ['Por forma de pago', '<p>Cuánto gastaste con cada forma de pago en este periodo: efectivo, débito, tus tarjetas y vales.</p>'],
+  linea: ['Escribe o dicta', '<p>Escribe o dicta tu gasto como hablas y la app entiende el resto:</p><p><b>tacos 180</b><br><b>gasolina 350 efectivo</b><br><b>súper 1240 con BBVA ayer</b><br><b>refri 12000 BBVA a 12 meses</b><br><b>me pagaron 9000</b></p><p>Adivina la categoría, la forma de pago (si no la dices, usa la de siempre para esa categoría) y la fecha (hoy, ayer, antier, el lunes, el 5…). Entre más lo uses, mejor aprende de tus notas.</p><p>Antes de guardar te enseña cómo lo entendió. Si algo no cuadra, toca la vista previa para cambiarlo. Para dictar toca 🎤.</p>'],
   movs: ['Movimientos', '<p>Todo lo que registraste en este periodo, del más nuevo al más viejo, por día.</p><p>Toca uno para cambiarlo o borrarlo.</p>'],
 };
 
@@ -840,6 +1122,10 @@ function pintar(){
 
   // Mensaje claro: como vas y cuanto te queda
   $('saludo').textContent = saludoTexto();
+  const nRacha = racha();
+  $('racha').hidden = nRacha < 2; $('racha').textContent = `🔥 ${nRacha}`; $('racha').dataset.n = nRacha;
+  const hoyHay = [datos.gastos, datos.ingresos].some(l => l.some(x => x.fecha === hoyISO()));
+  $('linea').placeholder = hoyHay ? '¿Algo más? Ej: gasolina 350' : '¿Qué gastaste hoy? Ej: tacos 180';
   const pend = pendientes();
   const hoyS = hoyISO();
   const presu = datos.presupuesto ? datos.presupuesto * (vista.modo === 'mes' ? 2 : 1) : null;
@@ -1064,6 +1350,8 @@ function pintarHoja(){
   document.querySelectorAll('#tipoMov button').forEach(b => b.classList.toggle('on', b.dataset.t === edit.t));
   $('chips').innerHTML = chipsHTML(edit.t === 'i' ? INGS : ordenarPorUso(catsVisibles(edit.cat), 'cat'), edit.cat, 'c');
   $('chipsPago').innerHTML = chipsHTML(ordenarPorUso(pagosVisibles(edit.pago), 'pago'), edit.pago, 'p');
+  const cp = $('chipsPago'), sel = cp.querySelector('.on'); // que se vea la forma de pago elegida
+  if (sel) { const l = sel.offsetLeft - cp.offsetLeft, r = l + sel.offsetWidth; if (l < cp.scrollLeft || r > cp.scrollLeft + cp.clientWidth) cp.scrollLeft = Math.max(0, l - 12); }
   const credito = edit.t === 'g' && esCredito(edit.pago);
   if (!credito) edit.meses = 0;
   $('msiFila').hidden = !credito;
@@ -1084,8 +1372,12 @@ $('chipsMeses').onclick = e => { const b = e.target.closest('.chip'); if (!b) re
 $('msiYa').oninput = () => pintarHoja();
 $('fecha').onchange = () => pintarHoja();
 $('tipoMov').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.t === edit.t) return; edit.t = b.dataset.t; edit.cat = null; pintarHoja(); };
-$('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; edit.cat = b.dataset.c; pintarHoja(); };
-$('chipsPago').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; edit.pago = b.dataset.p; pintarHoja(); };
+$('chips').onclick = e => {
+  const b = e.target.closest('.chip'); if (!b) return; edit.cat = b.dataset.c;
+  if (!edit.pagoManual && edit.t === 'g') { const f = pagoFavorito(edit.cat); if (f) edit.pago = f; } // tu forma de pago de siempre
+  pintarHoja();
+};
+$('chipsPago').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; edit.pago = b.dataset.p; edit.pagoManual = true; pintarHoja(); };
 
 const TECLAS = ['1','2','3','4','5','6','7','8','9','.','0','⌫'];
 $('teclado').innerHTML = TECLAS.map(t => `<button data-t="${t}">${t}</button>`).join('');
@@ -1104,8 +1396,8 @@ $('teclado').onclick = e => {
 
 function abrirMov(g, t){
   const pagoValido = id => pagoDe(id) ? id : 'efectivo';
-  edit = g ? { id: g.id, msiId: null, t, texto: String(g.monto), cat: g.cat, pago: g.pago || pagoValido(datos.ultPago), meses: 0 }
-           : { id: null, msiId: null, t: 'g', texto: '0', cat: null, pago: pagoValido(datos.ultPago), meses: 0 };
+  edit = g ? { id: g.id, msiId: null, t, texto: String(g.monto), cat: g.cat, pago: g.pago || pagoValido(datos.ultPago), meses: 0, pagoManual: true }
+           : { id: null, msiId: null, t: 'g', texto: '0', cat: null, pago: pagoValido(datos.ultPago), meses: 0, pagoManual: false };
   $('msiYa').value = '';
   $('tipoMov').hidden = !!g;
   $('nota').value = g?.nota || '';
@@ -1116,7 +1408,7 @@ function abrirMov(g, t){
 }
 $('fab').onclick = () => abrirMov(null);
 function abrirMsi(m){
-  edit = { id: null, msiId: m.id, t: 'g', texto: String(m.total), cat: m.cat, pago: m.cuenta, meses: m.meses };
+  edit = { id: null, msiId: m.id, t: 'g', texto: String(m.total), cat: m.cat, pago: m.cuenta, meses: m.meses, pagoManual: true };
   $('tipoMov').hidden = true;
   $('nota').value = m.nota || '';
   $('fecha').value = m.fecha;
@@ -1604,6 +1896,30 @@ $('seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
 $('prev').onclick = () => moverPeriodo(-1);
 $('next').onclick = () => moverPeriodo(1);
 $('cargarFijos').onclick = cargarFijos;
+// Escribe o dicta
+$('linea').addEventListener('input', actualizarLinea);
+$('linea').addEventListener('focus', () => { lineaFoco = true; actualizarLinea(); });
+$('linea').addEventListener('blur', () => { lineaFoco = false; setTimeout(() => { if (!$('linea').value.trim() && !lineaFoco) $('lineaVista').hidden = true; }, 250); });
+$('lineaForm').onsubmit = e => { e.preventDefault(); if (!guardarLinea()) toast(borrador().monto ? 'Elige la categoría 👇' : 'Falta el monto, ej. 350'); };
+$('lineaVista').onclick = e => {
+  const lc = e.target.closest('[data-lc]'); if (lc) { lineaCat = lc.dataset.lc; actualizarLinea(); return; }
+  const b = e.target.closest('[data-l]'); if (!b) return;
+  if (b.dataset.l === 'ok') guardarLinea(); else editarLinea();
+};
+let rec = null;
+$('mic').onclick = () => {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (rec) { rec.stop(); return; }
+  if (!Rec) { $('linea').focus(); toast('Toca el 🎤 de tu teclado y dime qué gastaste'); return; }
+  try {
+    rec = new Rec(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onresult = e => { $('linea').value = [...e.results].map(r => r[0].transcript).join(' ').trim(); actualizarLinea(); };
+    rec.onerror = e => toast(/not-allowed|service-not-allowed/.test(e.error) ? 'Sin permiso de micrófono: usa el 🎤 del teclado' : 'No te escuché bien, intenta otra vez');
+    rec.onend = () => { rec = null; $('mic').classList.remove('on'); actualizarLinea(); };
+    rec.start(); $('mic').classList.add('on'); toast('Te escucho… dime qué gastaste');
+  } catch (err) { rec = null; $('mic').classList.remove('on'); $('linea').focus(); toast('Toca el 🎤 de tu teclado para dictar'); }
+};
+$('racha').onclick = () => toast(`🔥 Llevas ${$('racha').dataset.n} días seguidos registrando. ¡Sigue así!`);
 // Explicaciones (i): se atienden antes que cualquier otro toque
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ayuda]'); if (!b) return;
