@@ -1000,8 +1000,15 @@ function pintarAjustes(){
   $('listaCats').innerHTML = datos.cats.filter(c => !c.oculta).map(c =>
     `<button class="item" data-c="${escapar(c.id)}"><span class="e">${escapar(c.e)}</span><span class="t"><b>${escapar(c.n)}</b></span><span class="m">›</span></button>`).join('');
 }
-function guardarPresu(){ const v = numero($('presu').value); datos.presupuesto = v || null; guardar(); }
-$('btnAjustes').onclick = () => { $('presu').value = datos.presupuesto || ''; $('sRepo').value = sinc.repo || REPO_DEF; pintarAjustes(); pintarSinc(); abrir('hojaAjustes'); };
+// Solo guarda el presupuesto si lo cambiaste en la pantalla (evita borrar el que llegó por sincronización)
+let presuMostrado = '';
+function mostrarPresu(){ presuMostrado = datos.presupuesto ? String(datos.presupuesto) : ''; $('presu').value = presuMostrado; }
+function guardarPresu(){
+  if ($('presu').value.trim() === presuMostrado) return;
+  datos.presupuesto = numero($('presu').value) || null;
+  mostrarPresu(); guardar();
+}
+$('btnAjustes').onclick = () => { mostrarPresu(); $('sRepo').value = sinc.repo || REPO_DEF; pintarAjustes(); pintarSinc(); abrir('hojaAjustes'); };
 $('nube').onclick = e => { e.stopPropagation(); $('btnAjustes').click(); };
 $('cerrarAjustes').onclick = () => { guardarPresu(); cerrar(); pintar(); };
 function volverAjustes(){ pintarAjustes(); abrir('hojaAjustes'); pintar(); }
@@ -1170,7 +1177,7 @@ try { sinc = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e) {}
 const guardarSinc = () => { try { localStorage.setItem(SKEY, JSON.stringify(sinc)); } catch(e) {} };
 let sincronizando = false, otraVez = false, timerSync = null;
 
-function programarSync(){ if (!sinc.token) return; clearTimeout(timerSync); timerSync = setTimeout(sincronizar, 1500); }
+function programarSync(){ if (!sinc.token) return; clearTimeout(timerSync); timerSync = setTimeout(() => { timerSync = null; sincronizar(); }, 1500); }
 const fechaMod = x => x.mod || x.creado || 0;
 function fusionar(a, b){
   const out = normalizar({});
@@ -1233,7 +1240,12 @@ async function sincronizar(){
       const remoto = await ghLeer();
       const remotoN = remoto.data ? normalizar(remoto.data) : null;
       const unido = remotoN ? fusionar(datos, remotoN) : datos;
-      if (canon(unido) !== canon(datos)) { datos = unido; guardarLocal(); tomarFoto(); pintar(); }
+      if (canon(unido) !== canon(datos)) {
+        const presuSinTocar = $('presu').value.trim() === presuMostrado;
+        datos = unido; guardarLocal(); tomarFoto(); pintar();
+        if (presuSinTocar) mostrarPresu();
+        if ($('hojaAjustes').classList.contains('on')) pintarAjustes();
+      }
       if (remotoN && canon(unido) === canon(remotoN)) break;
       try { await ghEscribir(datos, remoto.sha); break; }
       catch (e) { if (!e.conflicto || intento === 2) throw e; }
@@ -1264,9 +1276,16 @@ $('sConectar').onclick = () => {
   guardarSinc(); $('sToken').value = ''; sincronizar();
 };
 $('sAhora').onclick = () => sincronizar();
-$('sQuitar').onclick = () => {
-  if (!confirm('¿Desconectar este dispositivo? Tus datos se quedan aquí, pero ya no se sincronizan.')) return;
-  sinc = {}; guardarSinc(); pintarSinc();
+$('sQuitar').onclick = async () => {
+  if (!confirm('¿Desconectar este dispositivo? Ya no se va a sincronizar.')) return;
+  clearTimeout(timerSync); timerSync = null;
+  while (sincronizando) await new Promise(r => setTimeout(r, 200));
+  await sincronizar();                       // sube lo pendiente antes de desconectar
+  const sePuedeBorrar = sinc.ultimo && !sinc.error;
+  const borrar = sePuedeBorrar && confirm('¿También borrar tus gastos de este dispositivo?\n\nHazlo en compus que no son tuyas. Tus datos siguen en GitHub y en tus otros dispositivos.');
+  sinc = {}; guardarSinc();
+  if (borrar) { try { localStorage.removeItem(KEY); } catch(e) {} datos = normalizar(null); tomarFoto(); pintar(); toast('Datos borrados de este dispositivo'); }
+  pintarSinc();
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
 window.addEventListener('online', () => sincronizar());
