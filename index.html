@@ -1220,7 +1220,7 @@ function pintar(){
     } else {
       const pct = Math.round(usado / limite * 100), alerta = pct >= 80;
       color = alerta ? 'amarillo' : 'verde';
-      txt = `${alerta ? `Cuidado, ya usaste el ${pct}%` : 'Vas bien 👍'} · ${dias === 1 ? 'hoy es el último día' : `unos <b>${fmt(Math.floor(resta / dias))}</b> al día`}`;
+      txt = `${alerta ? `Cuidado: llevas el ${pct}%` : 'Vas bien 👍'} · ${dias === 1 ? 'último día' : `${alerta ? '' : 'unos '}<b>${fmt(Math.floor(resta / dias))}</b> al día`}`;
     }
     if (!presu && ingPend) txt += ' <small>(cuenta tu ingreso fijo que falta cargar)</small>';
   }
