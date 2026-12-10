@@ -315,6 +315,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .cabeza2 .titulo,.cabeza2 .tipo{flex:1;margin:0}
 .acciones.dos{display:flex;gap:8px}
 .acciones.dos > *{flex:1;margin:0;padding:14px}
+#hojaMov .acciones.dos > .guardar{flex:2}
 .sinc.err{color:var(--danger)}
 #nube{font-size:15px;margin-left:auto;opacity:.9;padding:0 2px;cursor:pointer}
 
@@ -487,7 +488,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     <input id="fecha" type="date">
   </div>
   <div class="teclado" id="teclado"></div>
-  <div class="acciones"><button class="guardar" id="guardar" disabled>Guardar</button></div>
+  <div class="acciones dos"><button class="btn2" id="cancelarMov">Cancelar</button><button class="guardar" id="guardar" disabled>Guardar</button></div>
 </div>
 
 <!-- Hoja: pago a tarjeta o recarga de vales -->
@@ -1428,6 +1429,26 @@ $('ctas').onclick = e => { const b = e.target.closest('[data-abono]'); if (b) ab
 function abrir(id){ document.querySelectorAll('.hoja').forEach(h => h.classList.toggle('on', h.id === id)); $('velo').classList.add('on'); }
 function cerrar(){ $('velo').classList.remove('on'); document.querySelectorAll('.hoja').forEach(h => h.classList.remove('on')); }
 $('velo').onclick = () => { if ($('hojaAjustes').classList.contains('on')) guardarPresu(); cerrar(); pintar(); };
+$('cancelarMov').onclick = () => { cerrar(); pintar(); };
+// Deslizar hacia abajo desde la parte de arriba de cualquier ventana para cerrarla
+document.querySelectorAll('.hoja').forEach(h => {
+  let y0 = null, dy = 0;
+  h.addEventListener('touchstart', e => {
+    const top = h.getBoundingClientRect().top;
+    y0 = (h.scrollTop <= 0 && e.touches[0].clientY - top < 80) ? e.touches[0].clientY : null; dy = 0;
+  }, { passive: true });
+  h.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if (dy > 6) { h.style.transition = 'none'; h.style.transform = `translateY(${dy}px)`; }
+  }, { passive: true });
+  h.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    const cierra = dy > 90; y0 = null;
+    h.style.transition = ''; h.style.transform = '';
+    if (cierra) $('velo').onclick();
+  });
+});
 
 /* ---------- Agregar / editar gasto o ingreso ---------- */
 let edit = { id: null, msiId: null, t: 'g', texto: '0', cat: null, pago: 'efectivo', meses: 0 };
