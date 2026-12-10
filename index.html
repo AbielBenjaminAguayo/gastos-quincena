@@ -162,6 +162,43 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .tabbar .tab-mas .e{width:56px;height:56px;line-height:50px;border-radius:50%;background:var(--brand);color:#fff;font-size:30px;font-weight:400;
   margin-top:-28px;margin-bottom:0;box-shadow:0 6px 16px rgba(15,81,50,.35);border:3px solid var(--bg)}
 
+/* Paginas */
+.pag[hidden]{display:none}
+.hero{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 20px 50px;border-radius:0 0 30px 30px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;right:-70px;top:-80px;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle,rgba(124,196,255,.20),transparent 68%);pointer-events:none}
+.hero .info{background:rgba(255,255,255,.2);color:#fff}
+.hlbl{font-size:14px;color:#cfe9d9;margin-top:22px}
+.hbig{font-size:54px;font-weight:700;letter-spacing:-1.5px;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:2px}
+.hbig.neg{color:#FFB4A9}
+.hero .estado{background:none;padding:0;margin-top:10px;font-size:14px;color:#e2f3e9}
+.hero .barra{margin-top:12px}
+.hmini{font-size:13px;color:#cfe9d9;margin-top:10px}
+.hmini b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+#pagInicio section{margin:24px 16px 0}
+#pagInicio section.flota{margin-top:-28px;position:relative;z-index:2}
+.flota .linea{box-shadow:0 12px 30px rgba(10,40,25,.16)}
+.conver{display:flex;align-items:center}
+.conver .ver{margin-left:auto;font-size:13px;font-weight:600;color:var(--brand-2);text-transform:none;letter-spacing:0}
+.pendientes{padding:0 14px}
+.pendientes .fp:not([hidden]) ~ .fp:not([hidden]){border-top:1px solid var(--line)}
+.pendientes .pend{background:none;border:0;border-radius:0;padding:12px 0}
+.pendientes .pend.mal b{color:var(--danger)}
+.pendientes .pend + .pend{margin-top:0;border-top:1px solid var(--line)}
+.pendientes .pasos-h{padding:12px 0 4px}
+.pendientes .paso{border-top:0;padding:8px 0}
+.plano{padding:calc(env(safe-area-inset-top) + 22px) 20px 0}
+.plano h1{font-size:26px;margin:0;display:flex;align-items:center;gap:6px}
+.plano p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.4}
+.plano p b{color:var(--ink)}
+#pagTarjetas section{margin:18px 16px 0}
+#pagTarjetas .cuentas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:0;overflow:visible}
+#pagTarjetas .cta{flex:none;padding:12px 14px}
+#pagTarjetas .cta .big{font-size:24px}
+#admTarjetas{margin-top:12px}
+.hbtns{display:flex;gap:8px;margin-top:12px}
+.hbtns button{flex:1;background:rgba(255,255,255,.12);border-radius:12px;padding:9px 6px;font-size:14px;font-weight:600;color:#fff}
+
 /* Escribe o dicta */
 .linea{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 12px;border-radius:18px;border:1.5px solid transparent;
   background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,#5FD39A,#2E9E6A 45%,#7CC4FF) border-box;
@@ -303,91 +340,120 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 </head>
 <body>
 <div class="app">
-  <header>
-    <div class="saludo"><span id="saludo"></span><button class="racha" id="racha" hidden></button><span id="nube"></span></div>
-    <div class="top">
-      <button class="iconbtn" id="prev" aria-label="Periodo anterior">‹</button>
-      <span class="lbl" id="lblPeriodo"></span>
-      <button class="iconbtn" id="next" aria-label="Periodo siguiente">›</button>
+  <!-- ============ INICIO: solo lo esencial ============ -->
+  <div class="pag" id="pagInicio">
+    <div class="hero">
+      <div class="saludo"><span id="saludo"></span><button class="racha" id="racha" hidden></button><span id="nube"></span></div>
+      <div class="hlbl" id="hLbl"></div>
+      <div class="hbig" id="hBig">$0</div>
+      <div class="estado" id="estado"><span class="sem" id="sem"></span><span class="txt" id="estadoTxt"></span><button class="info" data-ayuda="estado" aria-label="¿Qué es?">i</button></div>
+      <div class="barra" id="barraWrap"><i id="barra"></i></div>
+      <div class="hmini" id="hMini"></div>
     </div>
-    <div class="seg" id="seg">
-      <button data-m="q1">1ª quincena</button>
-      <button data-m="q2">2ª quincena</button>
-      <button data-m="mes">Mes</button>
-    </div>
-    <div class="resumen">
-      <div><div class="etq">Gastado<button class="info" data-ayuda="gastado" aria-label="¿Qué es?">i</button></div><div class="total" id="total">$0</div></div>
-      <div class="kpis" id="kpis">
-        <div><small>Ingresos</small><b id="kIng">$0</b></div>
-        <div><small>Disponible<button class="info" data-ayuda="disponible" aria-label="¿Qué es?">i</button></small><b id="kDisp">$0</b></div>
+
+    <section id="secLinea" class="flota">
+      <form class="linea" id="lineaForm" autocomplete="off">
+        <span class="chispa" aria-hidden="true">✨</span>
+        <input id="linea" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               placeholder="¿Qué gastaste? Ej: tacos 180" aria-label="Escribe o dicta tu gasto">
+        <button type="button" class="mic" id="mic" aria-label="Dictar">🎤</button>
+      </form>
+      <div class="lvista" id="lineaVista" hidden></div>
+    </section>
+
+    <section id="secTodo" hidden>
+      <h2>Pendientes</h2>
+      <div class="card pendientes">
+        <div class="fp" id="secPend" hidden>
+          <div class="pend">
+            <div class="t" id="pendTxt"></div>
+            <button id="cargarFijos">Cargar</button>
+          </div>
+        </div>
+        <div class="fp" id="secAvisos" hidden><div id="avisos"></div></div>
+        <div class="fp" id="secPasos" hidden>
+          <div class="pasos-h"><b id="pasosTit">🚀 Primeros pasos</b><button id="pasosOcultar">Ocultar</button></div>
+          <div id="pasos"></div>
+        </div>
       </div>
+    </section>
+
+    <section id="secRapido" hidden>
+      <h2>⚡ Agregar rápido</h2>
+      <div class="rapido" id="rapido"></div>
+    </section>
+
+    <section id="secUltimos">
+      <h2 class="conver">Últimos movimientos<button class="ver" id="verTodos">Ver todos ›</button></h2>
+      <div class="card" id="ultimos"></div>
+    </section>
+  </div>
+
+  <!-- ============ TARJETAS ============ -->
+  <div class="pag" id="pagTarjetas" hidden>
+    <div class="plano">
+      <h1>Tarjetas y vales<button class="info" data-ayuda="tarjetas" aria-label="¿Qué es?">i</button></h1>
+      <p id="tSub"></p>
     </div>
-    <div class="estado" id="estado"><span class="sem" id="sem"></span><span class="txt" id="estadoTxt"></span><button class="info" data-ayuda="estado" aria-label="¿Qué es?">i</button></div>
-    <div class="barra" id="barraWrap"><i id="barra"></i></div>
-  </header>
+    <section id="secCtas">
+      <div class="cuentas" id="ctas"></div>
+      <div class="vacio card" id="ctasVacio" hidden>Aún no agregas tarjetas ni vales.</div>
+      <button class="btn2" id="admTarjetas">⚙️ Agregar o editar tarjetas</button>
+    </section>
+    <section id="secMsi" hidden>
+      <h2>Compras a meses<button class="info" data-ayuda="msi" aria-label="¿Qué es?">i</button></h2>
+      <div class="card" id="msis"></div>
+    </section>
+  </div>
 
-  <section id="secLinea">
-    <form class="linea" id="lineaForm" autocomplete="off">
-      <span class="chispa" aria-hidden="true">✨</span>
-      <input id="linea" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-             placeholder="¿Qué gastaste? Ej: tacos 180" aria-label="Escribe o dicta tu gasto">
-      <button type="button" class="mic" id="mic" aria-label="Dictar">🎤</button>
-    </form>
-    <div class="lvista" id="lineaVista" hidden></div>
-  </section>
+  <!-- ============ MOVIMIENTOS ============ -->
+  <div class="pag" id="pagMovs" hidden>
+    <header>
+      <div class="top">
+        <button class="iconbtn" id="prev" aria-label="Periodo anterior">‹</button>
+        <span class="lbl" id="lblPeriodo"></span>
+        <button class="iconbtn" id="next" aria-label="Periodo siguiente">›</button>
+      </div>
+      <div class="seg" id="seg">
+        <button data-m="q1">1ª quincena</button>
+        <button data-m="q2">2ª quincena</button>
+        <button data-m="mes">Mes</button>
+      </div>
+      <div class="resumen">
+        <div><div class="etq">Gastado<button class="info" data-ayuda="gastado" aria-label="¿Qué es?">i</button></div><div class="total" id="total">$0</div></div>
+        <div class="kpis" id="kpis">
+          <div><small>Ingresos</small><b id="kIng">$0</b></div>
+          <div><small>Disponible<button class="info" data-ayuda="disponible" aria-label="¿Qué es?">i</button></small><b id="kDisp">$0</b></div>
+        </div>
+      </div>
+      <div class="hbtns">
+        <button id="btnBuscar">🔍 Buscar</button>
+        <button id="btnHist">📅 Meses anteriores</button>
+      </div>
+    </header>
 
-  <section id="secPasos" hidden>
-    <div class="card">
-      <div class="pasos-h"><b id="pasosTit">🚀 Primeros pasos</b><button id="pasosOcultar">Ocultar</button></div>
-      <div id="pasos"></div>
-    </div>
-  </section>
+    <section>
+      <h2>Por categoría<button class="info" data-ayuda="cats" aria-label="¿Qué es?">i</button></h2>
+      <div class="card" id="cats"></div>
+    </section>
 
-  <section id="secPend" hidden>
-    <div class="pend">
-      <div class="t" id="pendTxt"></div>
-      <button id="cargarFijos">Cargar</button>
-    </div>
-  </section>
+    <section id="secPagos" hidden>
+      <h2>Por forma de pago<button class="info" data-ayuda="pagos" aria-label="¿Qué es?">i</button></h2>
+      <div class="pagos" id="pagos"></div>
+    </section>
 
-  <section id="secAvisos" hidden><div id="avisos"></div></section>
-
-  <section id="secRapido" hidden>
-    <h2>⚡ Agregar rápido<button class="info" data-ayuda="rapido" aria-label="¿Qué es?">i</button></h2>
-    <div class="rapido" id="rapido"></div>
-  </section>
-
-  <section id="secCtas" hidden>
-    <h2>Tarjetas y vales (hoy)<button class="info" data-ayuda="tarjetas" aria-label="¿Qué es?">i</button></h2>
-    <div class="cuentas" id="ctas"></div>
-  </section>
-
-  <section id="secMsi" hidden>
-    <h2>Compras a meses<button class="info" data-ayuda="msi" aria-label="¿Qué es?">i</button></h2>
-    <div class="card" id="msis"></div>
-  </section>
-
-  <section>
-    <h2>Por categoría<button class="info" data-ayuda="cats" aria-label="¿Qué es?">i</button></h2>
-    <div class="card" id="cats"></div>
-  </section>
-
-  <section id="secPagos" hidden>
-    <h2>Por forma de pago<button class="info" data-ayuda="pagos" aria-label="¿Qué es?">i</button></h2>
-    <div class="pagos" id="pagos"></div>
-  </section>
-
-  <section>
-    <h2>Movimientos<button class="info" data-ayuda="movs" aria-label="¿Qué es?">i</button></h2>
-    <div class="card" id="movs"></div>
-  </section>
+    <section>
+      <h2>Movimientos<button class="info" data-ayuda="movs" aria-label="¿Qué es?">i</button></h2>
+      <div class="card" id="movs"></div>
+    </section>
+  </div>
 </div>
 
 <nav class="tabbar">
-  <button id="tabInicio" class="on"><span class="e">🏠</span>Inicio</button>
-  <button id="btnHist"><span class="e">📅</span>Historial</button>
+  <button id="tabInicio" class="on" data-pag="inicio"><span class="e">🏠</span>Inicio</button>
+  <button id="tabTarjetas" data-pag="tarjetas"><span class="e">💳</span>Tarjetas</button>
   <button id="fab" class="tab-mas"><span class="e">＋</span>Agregar</button>
-  <button id="btnBuscar"><span class="e">🔍</span>Buscar</button>
+  <button id="tabMovs" data-pag="movs"><span class="e">📋</span>Movimientos</button>
   <button id="btnAjustes"><span class="e">⚙️</span>Ajustes</button>
 </nav>
 
@@ -1027,7 +1093,7 @@ function guardarLinea(){
   if (d.meses) { lista = 'msi'; datos.msi.push({ id, creado, total: d.monto, meses: d.meses, ya: 0, cat: d.cat, cuenta: d.pago, fecha: d.fecha, nota: d.nota }); }
   else { lista = d.t === 'i' ? 'ingresos' : 'gastos'; datos[lista].push({ id, creado, monto: d.monto, cat: d.cat, pago: d.pago, nota: d.nota, fecha: d.fecha }); }
   datos.ultPago = d.pago;
-  guardar(); $('linea').blur(); limpiarLinea(); irAFecha(d.fecha); pintar();
+  guardar(); $('linea').blur(); limpiarLinea(); if (pagina !== 'inicio') irAFecha(d.fecha); pintar();
   const c = d.t === 'i' ? ingDe(d.cat) : catDe(d.cat);
   toast(`${c.e} ${c.n} ${d.t === 'i' ? '+' : ''}${fmt(d.monto)}${d.meses ? ` a ${d.meses} meses` : ''} guardado`, 'Deshacer', () => {
     datos[lista] = datos[lista].filter(x => x.id !== id); guardar(); pintar(); toast('Listo, lo quité');
@@ -1150,15 +1216,22 @@ function pintar(){
     const faltan = dias === 1 ? 'Hoy es el último día' : `Faltan ${dias} días`;
     if (resta < 0) {
       color = 'rojo';
-      txt = `${presu ? `Ya te pasaste del presupuesto por <b>${fmt(-resta)}</b>` : `Ya gastaste <b>${fmt(-resta)}</b> más de lo que te entró`}. ${faltan}: gasta solo lo necesario.`;
+      txt = 'Gasta solo lo necesario 🙏';
     } else {
-      const alerta = usado / limite >= .8;
+      const pct = Math.round(usado / limite * 100), alerta = pct >= 80;
       color = alerta ? 'amarillo' : 'verde';
-      txt = `${alerta ? 'Cuidado: te' : 'Vas bien 👍 Te'} quedan <b>${fmt(resta)}</b> para ${dias === 1 ? 'hoy' : `${dias} días`}`
-        + (dias > 1 ? ` (unos <b>${fmt(Math.floor(resta / dias))}</b> por día).` : '.');
+      txt = `${alerta ? `Cuidado, ya usaste el ${pct}%` : 'Vas bien 👍'} · ${dias === 1 ? 'hoy es el último día' : `unos <b>${fmt(Math.floor(resta / dias))}</b> al día`}`;
     }
     if (!presu && ingPend) txt += ' <small>(cuenta tu ingreso fijo que falta cargar)</small>';
   }
+  // Numero grande de Inicio
+  const corto = `${+r.desde.slice(8)}–${+r.hasta.slice(8)} ${MESES[+r.desde.slice(5, 7) - 1].slice(0, 3)}`;
+  const conLimite = limite > 0 && momento === 'actual';
+  $('hLbl').textContent = (conLimite ? (resta >= 0 ? (presu ? 'Te queda de tu presupuesto' : 'Te queda para gastar') : (presu ? 'Te pasaste del presupuesto por' : 'Gastaste de más'))
+    : 'Llevas gastado') + ` · ${conLimite ? (dias === 1 ? 'último día' : `faltan ${dias} días`) : corto}`;
+  $('hBig').textContent = fmt(conLimite ? Math.abs(resta) : tg);
+  $('hBig').classList.toggle('neg', conLimite && resta < 0);
+  $('hMini').innerHTML = [conLimite ? `Gastado <b>${fmt(tg)}</b>` : '', ti ? `Entró <b>${fmt(ti)}</b>` : '', presu ? `Presupuesto <b>${fmt(presu)}</b>` : ''].filter(Boolean).join(' · ');
   $('sem').className = 'sem ' + color;
   $('estadoTxt').innerHTML = txt;
   const verBarra = limite > 0 && momento !== 'futuro';
@@ -1187,6 +1260,11 @@ function pintar(){
     return `<button class="pend aviso${mal ? ' mal' : ''}" data-abono="${escapar(c.id)}"><div class="t"><b>${tit}</b>${det}</div><span class="ir">›</span></button>`;
   }).join('');
 
+  // Ultimos movimientos (Inicio)
+  const recientes = datos.gastos.map(g => ({...g, t:'g'})).concat(datos.ingresos.map(g => ({...g, t:'i'})), datos.abonos.map(g => ({...g, t:'a'})))
+    .filter(x => x.fecha <= hoyS).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado || 0) - (a.creado || 0)).slice(0, 3);
+  $('ultimos').innerHTML = recientes.length ? movsHTML(recientes, true, 0, true) : `<div class="vacio">Aquí verás lo último que registres.</div>`;
+
   // Agregar rapido (solo en el periodo de hoy)
   rapidos = momento === 'actual' ? frecuentes() : [];
   $('secRapido').hidden = !rapidos.length;
@@ -1197,18 +1275,22 @@ function pintar(){
 
   // Pendientes
   $('secPend').hidden = !pend.length;
+  $('secTodo').hidden = $('secPend').hidden && $('secAvisos').hidden && $('secPasos').hidden;
   if (pend.length) {
     const partes = [];
     const pi = suma(pend.filter(f => f.tipo === 'i')), pg = suma(pend.filter(f => f.tipo === 'g')), pa = suma(pend.filter(f => f.tipo === 'a'));
     if (pi) partes.push(`ingresos ${fmt(pi)}`);
     if (pg) partes.push(`gastos ${fmt(pg)}`);
     if (pa) partes.push(`vales ${fmt(pa)}`);
-    $('pendTxt').innerHTML = `<b>📌 ${pend.length} fijo${pend.length === 1 ? '' : 's'} sin cargar<button class="info" data-ayuda="fijos" aria-label="¿Qué es?">i</button></b>${escapar(partes.join(' · '))}`;
+    $('pendTxt').innerHTML = `<b>📌 ${pend.length} fijo${pend.length === 1 ? '' : 's'} sin cargar</b>${escapar(partes.join(' · '))}`;
   }
 
   // Tarjetas de credito y vales
   const ctas = datos.cuentas.filter(c => !c.oculta);
-  $('secCtas').hidden = !ctas.length;
+  $('ctasVacio').hidden = !!ctas.length;
+  const tdcs = ctas.filter(c => c.tipo === 'credito').map(estadoTdc);
+  $('tSub').innerHTML = tdcs.length ? `Por pagar ahora: <b>${fmt(suma(tdcs.map(t => ({monto: t.porPagar}))))}</b> · Deuda total: <b>${fmt(suma(tdcs.map(t => ({monto: t.saldo}))))}</b>`
+    : 'Toca una para ver el detalle o registrar un pago.';
   // Compactas: toca una para ver el detalle completo y registrar pago o recarga
   $('ctas').innerHTML = ctas.map(c => {
     const cab = `<div class="h"><span class="e">${escapar(c.e)}</span><span class="nm">${escapar(c.n)}</span><span class="ir">›</span></div>`;
@@ -1289,7 +1371,7 @@ function movHTML(g){
     <div class="t"><b>${escapar(n)}</b>${detalle ? `<span>${escapar(detalle)}</span>` : ''}</div>
     <span class="m${cls}">${signo}${fmt(g.monto)}</span></div>`;
 }
-function movsHTML(lista, porDia, limite){
+function movsHTML(lista, porDia, limite, sinTotal){
   const movs = lista.slice().sort((a,b) => b.fecha.localeCompare(a.fecha) || (b.creado || 0) - (a.creado || 0));
   let ver = movs;
   if (limite && movs.length > limite) {
@@ -1304,7 +1386,7 @@ function movsHTML(lista, porDia, limite){
       const d = new Date(g.fecha + 'T12:00');
       const etiqueta = g.fecha === hoyISO() ? 'Hoy' : d.toLocaleDateString('es-MX', porDia ? {weekday:'long', day:'numeric', month:'short'} : {day:'numeric', month:'short', year:'numeric'});
       const totalDia = suma(movs.filter(x => x.fecha === g.fecha && x.t === 'g'));
-      html += `<div class="dia">${etiqueta}${totalDia ? ' · ' + fmt(totalDia) : ''}</div>`;
+      html += `<div class="dia">${etiqueta}${totalDia && !sinTotal ? ' · ' + fmt(totalDia) : ''}</div>`;
     }
     html += movHTML(g);
   });
@@ -1440,7 +1522,7 @@ $('guardar').onclick = () => {
     if (previo) Object.assign(previo, g); else lista.push({ id: nuevoId(), creado: Date.now(), ...g });
   }
   datos.ultPago = edit.pago;
-  guardar(); cerrar(); irAFecha(fecha); pintar();
+  guardar(); cerrar(); if (pagina !== 'inicio') irAFecha(fecha); pintar();
   const c = edit.t === 'i' ? ingDe(edit.cat) : catDe(edit.cat);
   toast(editado ? 'Cambios guardados' : meses ? `${c.e} ${fmt(monto)} a ${meses} meses guardado` : `${c.e} ${edit.t === 'i' ? '+' : ''}${fmt(monto)} guardado`);
 };
@@ -1529,7 +1611,8 @@ function pintarMeses(){
 $('meses').onclick = e => {
   const b = e.target.closest('.mes'); if (!b) return;
   const [a, m] = b.dataset.k.split('-').map(Number);
-  vista = { anio: a, mes: m - 1, modo: 'mes' }; cerrar(); pintar(); window.scrollTo(0, 0);
+  cerrar(); if (pagina !== 'movs') irPag('movs'); // el mes elegido se ve en Movimientos
+  vista = { anio: a, mes: m - 1, modo: 'mes' }; pintar(); window.scrollTo(0, 0);
 };
 function buscar(){
   const q = sinAcentos($('hBuscar').value.trim());
@@ -1955,12 +2038,20 @@ $('verPasos').onclick = () => {
   if (pasosLista().every(x => x.ok)) { toast('Ya completaste todos los pasos 🎉'); return; }
   guardarPresu(); cerrar(); pintar(); window.scrollTo({ top: 0, behavior: 'smooth' });
 };
-// Barra de abajo
-$('tabInicio').onclick = () => {
-  const h = new Date();
-  vista = { anio: h.getFullYear(), mes: h.getMonth(), modo: vista.modo === 'mes' ? 'mes' : h.getDate() <= 15 ? 'q1' : 'q2' };
-  pintar(); window.scrollTo({ top: 0, behavior: 'smooth' });
-};
+// Barra de abajo: Inicio, Tarjetas y Movimientos
+let pagina = 'inicio';
+const PAGS = { inicio: 'pagInicio', tarjetas: 'pagTarjetas', movs: 'pagMovs' };
+function irPag(p){
+  pagina = p;
+  Object.entries(PAGS).forEach(([k, id]) => $(id).hidden = k !== p);
+  document.querySelectorAll('.tabbar [data-pag]').forEach(b => b.classList.toggle('on', b.dataset.pag === p));
+  if (p === 'inicio') { const h = new Date(); vista = { anio: h.getFullYear(), mes: h.getMonth(), modo: h.getDate() <= 15 ? 'q1' : 'q2' }; }
+  pintar(); window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tabbar [data-pag]').forEach(b => b.onclick = () => irPag(b.dataset.pag));
+$('verTodos').onclick = () => irPag('movs');
+$('ultimos').onclick = abrirDesdeLista;
+$('admTarjetas').onclick = () => { $('btnAjustes').click(); irAj('ctas'); };
 $('btnBuscar').onclick = () => {
   abrirHist();
   $('hojaHist').scrollTop = $('hBuscar').closest('.fila').offsetTop - 44;
