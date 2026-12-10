@@ -378,6 +378,11 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
       </div>
     </section>
 
+    <section id="secMiniCtas" hidden>
+      <h2 class="conver">💳 Tus tarjetas<button class="ver" id="verTarjetas">Ver detalle ›</button></h2>
+      <div class="rapido" id="miniCtas"></div>
+    </section>
+
     <section id="secRapido" hidden>
       <h2>⚡ Agregar rápido</h2>
       <div class="rapido" id="rapido"></div>
@@ -1260,6 +1265,16 @@ function pintar(){
     return `<button class="pend aviso${mal ? ' mal' : ''}" data-abono="${escapar(c.id)}"><div class="t"><b>${tit}</b>${det}</div><span class="ir">›</span></button>`;
   }).join('');
 
+  // Tus tarjetas en un renglon (Inicio)
+  const misCtas = datos.cuentas.filter(c => !c.oculta);
+  $('secMiniCtas').hidden = !misCtas.length;
+  $('miniCtas').innerHTML = misCtas.map(c => {
+    let monto, txt;
+    if (c.tipo === 'vales') { monto = estadoVales(c).saldo; txt = 'saldo'; }
+    else { const t = estadoTdc(c); if (t.porPagar > 0) { monto = t.porPagar; txt = 'por pagar'; } else { monto = t.saldo; txt = t.saldo > 0 ? 'deuda' : 'al corriente ✅'; } }
+    return `<button class="rap" data-mini="${escapar(c.id)}"><span class="e">${escapar(c.e)}</span><span><b>${fmt(monto)}</b><small>${escapar(c.n)} · ${txt}</small></span></button>`;
+  }).join('');
+
   // Ultimos movimientos (Inicio)
   const recientes = datos.gastos.map(g => ({...g, t:'g'})).concat(datos.ingresos.map(g => ({...g, t:'i'})), datos.abonos.map(g => ({...g, t:'a'})))
     .filter(x => x.fecha <= hoyS).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado || 0) - (a.creado || 0)).slice(0, 3);
@@ -2050,6 +2065,8 @@ function irPag(p){
 }
 document.querySelectorAll('.tabbar [data-pag]').forEach(b => b.onclick = () => irPag(b.dataset.pag));
 $('verTodos').onclick = () => irPag('movs');
+$('verTarjetas').onclick = () => irPag('tarjetas');
+$('miniCtas').onclick = e => { const b = e.target.closest('[data-mini]'); if (b) abrirAbono(ctaDe(b.dataset.mini), null); };
 $('ultimos').onclick = abrirDesdeLista;
 $('admTarjetas').onclick = () => { $('btnAjustes').click(); irAj('ctas'); };
 $('btnBuscar').onclick = () => {
