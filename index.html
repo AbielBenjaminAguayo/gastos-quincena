@@ -160,6 +160,9 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .emojis button{font-size:22px;padding:6px 0;border-radius:10px;background:var(--bg);border:2px solid transparent}
 .emojis button.on{border-color:var(--brand-2)}
 .nota{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+.sinc{font-size:14px;margin:2px 2px 8px;line-height:1.4}
+.sinc.err{color:var(--danger)}
+#nube{font-size:14px;margin-left:6px;opacity:.9}
 
 /* Historial */
 .mes{display:grid;grid-template-columns:76px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
@@ -183,7 +186,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 <div class="app">
   <header>
     <div class="top">
-      <h1>💸 Mis Gastos</h1>
+      <h1>💸 Mis Gastos<span id="nube"></span></h1>
       <button class="iconbtn" id="btnHist" aria-label="Historial">📅</button>
       <button class="iconbtn" id="btnAjustes" aria-label="Ajustes">⚙️</button>
     </div>
@@ -331,12 +334,26 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     <div class="lista" id="listaCats"></div>
     <button class="btn2" id="nuevaCat">＋ Nueva categoría</button>
   </div>
+  <div class="ajuste">
+    <span class="lbl2">Sincronizar entre celular y compu</span>
+    <div class="sinc" id="sEstado"></div>
+    <div id="sForm">
+      <div class="fila"><div class="campo"><label for="sToken">Token de GitHub</label><input id="sToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+      <div class="fila"><div class="campo"><label for="sRepo">Repositorio privado</label><input id="sRepo" autocapitalize="off" spellcheck="false" placeholder="AbielBenjaminAguayo/gastos-datos"></div></div>
+      <button class="btn2" id="sConectar">🔗 Conectar este dispositivo</button>
+    </div>
+    <div id="sListo" hidden>
+      <button class="btn2" id="sAhora">🔄 Sincronizar ahora</button>
+      <button class="btn2" id="sQuitar">Desconectar este dispositivo</button>
+    </div>
+  </div>
   <button class="btn2" id="csv">📊 Exportar a Excel (CSV)</button>
   <button class="btn2" id="respaldo">💾 Descargar respaldo</button>
   <button class="btn2" id="restaurar">📂 Restaurar respaldo</button>
   <input type="file" id="archivo" accept=".json,application/json" hidden>
-  <p class="nota">Tus datos se guardan solo en este teléfono, sin internet y sin cuenta.
-    Descarga un respaldo de vez en cuando (se guarda en la app Archivos) por si cambias de teléfono o borras los datos de Safari.</p>
+  <p class="nota">Tus datos se guardan en este dispositivo y funcionan sin internet. Si conectas la sincronización,
+    también se guardan en tu repositorio privado de GitHub y se comparten con tus otros dispositivos.
+    Aun así, descarga un respaldo de vez en cuando.</p>
   <button class="guardar" id="cerrarAjustes">Listo</button>
 </div>
 
@@ -436,16 +453,40 @@ function normalizar(d){
   if (!Array.isArray(d.cats) || !d.cats.length) d.cats = CATS_BASE.map(c => ({...c}));
   if (!d.ultPago) d.ultPago = 'efectivo';
   if (!(d.presupuesto > 0)) d.presupuesto = null;
+  if (!d.borrados || typeof d.borrados !== 'object' || Array.isArray(d.borrados)) d.borrados = {};
+  if (!d.ajustesMod) d.ajustesMod = 0;
   return d;
 }
+const COLS = ['gastos','ingresos','abonos','msi','fijos','cuentas','cats'];
 function cargar(){
   try { const t = localStorage.getItem(KEY); datos = normalizar(t ? JSON.parse(t) : null); }
   catch(e){ datos = normalizar(memoria); }
+  tomarFoto();
 }
-function guardar(){
+function guardarLocal(){
   try { localStorage.setItem(KEY, JSON.stringify(datos)); }
   catch(e){ memoria = datos; }
 }
+// Cada registro guarda cuándo cambió (mod) y los borrados quedan anotados,
+// así al sincronizar gana el cambio más reciente de cada registro.
+let foto = null;
+const sinMod = x => { const { mod, ...r } = x; return JSON.stringify(r); };
+function tomarFoto(){
+  foto = { presu: datos.presupuesto ?? null, ids: {} };
+  for (const c of COLS) for (const x of datos[c]) foto.ids[c + ':' + x.id] = sinMod(x);
+}
+function marcarCambios(){
+  if (!foto) return tomarFoto();
+  const ahora = Date.now(), vistos = new Set();
+  for (const c of COLS) for (const x of datos[c]) {
+    const k = c + ':' + x.id; vistos.add(k);
+    if (foto.ids[k] !== sinMod(x)) x.mod = ahora;
+  }
+  for (const k of Object.keys(foto.ids)) if (!vistos.has(k)) datos.borrados[k] = ahora;
+  if ((datos.presupuesto ?? null) !== foto.presu) datos.ajustesMod = ahora;
+  tomarFoto();
+}
+function guardar(){ marcarCambios(); guardarLocal(); programarSync(); }
 
 /* ---------- Utilidades ---------- */
 const $ = id => document.getElementById(id);
@@ -960,7 +1001,8 @@ function pintarAjustes(){
     `<button class="item" data-c="${escapar(c.id)}"><span class="e">${escapar(c.e)}</span><span class="t"><b>${escapar(c.n)}</b></span><span class="m">›</span></button>`).join('');
 }
 function guardarPresu(){ const v = numero($('presu').value); datos.presupuesto = v || null; guardar(); }
-$('btnAjustes').onclick = () => { $('presu').value = datos.presupuesto || ''; pintarAjustes(); abrir('hojaAjustes'); };
+$('btnAjustes').onclick = () => { $('presu').value = datos.presupuesto || ''; $('sRepo').value = sinc.repo || REPO_DEF; pintarAjustes(); pintarSinc(); abrir('hojaAjustes'); };
+$('nube').onclick = e => { e.stopPropagation(); $('btnAjustes').click(); };
 $('cerrarAjustes').onclick = () => { guardarPresu(); cerrar(); pintar(); };
 function volverAjustes(){ pintarAjustes(); abrir('hojaAjustes'); pintar(); }
 
@@ -1120,13 +1162,122 @@ $('archivo').onchange = async e => {
   e.target.value = '';
 };
 
+/* ---------- Sincronizacion con un repositorio privado de GitHub ---------- */
+const SKEY = 'gastos.sync';
+const REPO_DEF = 'AbielBenjaminAguayo/gastos-datos';
+let sinc = {};
+try { sinc = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e) {}
+const guardarSinc = () => { try { localStorage.setItem(SKEY, JSON.stringify(sinc)); } catch(e) {} };
+let sincronizando = false, otraVez = false, timerSync = null;
+
+function programarSync(){ if (!sinc.token) return; clearTimeout(timerSync); timerSync = setTimeout(sincronizar, 1500); }
+const fechaMod = x => x.mod || x.creado || 0;
+function fusionar(a, b){
+  const out = normalizar({});
+  const borr = { ...a.borrados };
+  for (const [k, v] of Object.entries(b.borrados || {})) borr[k] = Math.max(borr[k] || 0, v);
+  for (const c of COLS) {
+    const mapa = new Map();
+    for (const x of a[c].concat(b[c] || [])) { const p = mapa.get(x.id); if (!p || fechaMod(x) > fechaMod(p)) mapa.set(x.id, x); }
+    out[c] = [...mapa.values()].filter(x => !(borr[c + ':' + x.id] >= fechaMod(x)));
+  }
+  out.borrados = borr;
+  const gana = (b.ajustesMod || 0) > (a.ajustesMod || 0) ? b : a;
+  out.presupuesto = gana.presupuesto ?? null;
+  out.ajustesMod = Math.max(a.ajustesMod || 0, b.ajustesMod || 0);
+  out.ultPago = a.ultPago;
+  if (!out.cats.length) out.cats = CATS_BASE.map(c => ({...c}));
+  return out;
+}
+function canon(d){
+  const o = {};
+  for (const c of COLS) o[c] = (d[c] || []).slice().sort((x, y) => String(x.id).localeCompare(String(y.id)));
+  o.borrados = Object.keys(d.borrados || {}).sort().map(k => [k, d.borrados[k]]);
+  o.presupuesto = d.presupuesto ?? null; o.ajustesMod = d.ajustesMod || 0;
+  return JSON.stringify(o);
+}
+const b64enc = s => { const by = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < by.length; i += 8192) bin += String.fromCharCode(...by.subarray(i, i + 8192)); return btoa(bin); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const ghHeaders = () => ({ 'Authorization': 'Bearer ' + sinc.token, 'Accept': 'application/vnd.github+json' });
+const ghUrl = () => `https://api.github.com/repos/${sinc.repo}/contents/datos.json`;
+async function ghLeer(){
+  const r = await fetch(ghUrl(), { headers: ghHeaders(), cache: 'no-store' });
+  if (r.status === 404) {
+    const rr = await fetch(`https://api.github.com/repos/${sinc.repo}`, { headers: ghHeaders(), cache: 'no-store' });
+    if (!rr.ok) throw { status: rr.status === 404 ? 'repo' : rr.status };
+    return { sha: null, data: null };
+  }
+  if (!r.ok) throw { status: r.status };
+  const j = await r.json();
+  return { sha: j.sha, data: JSON.parse(b64dec(j.content)) };
+}
+async function ghEscribir(d, sha){
+  const body = { message: `Sincronización ${new Date().toLocaleString('es-MX')}`, content: b64enc(JSON.stringify(d)) };
+  if (sha) body.sha = sha;
+  const r = await fetch(ghUrl(), { method: 'PUT', headers: { ...ghHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (r.status === 409 || r.status === 422) throw { conflicto: true, status: r.status };
+  if (!r.ok) throw { status: r.status };
+}
+function mensajeError(e){
+  if (e && e.status === 401) return 'El token no es válido o ya venció. Crea uno nuevo y vuelve a conectar.';
+  if (e && (e.status === 'repo' || e.status === 403)) return 'No puedo entrar al repositorio. Revisa el nombre y que el token tenga permiso de "Contents: Read and write" en él.';
+  if (e && e.status) return 'GitHub respondió con error ' + e.status + '. Intenta de nuevo más tarde.';
+  return 'Sin conexión. Tus cambios están guardados aquí y se sincronizan cuando haya internet.';
+}
+async function sincronizar(){
+  if (!sinc.token || !sinc.repo) return;
+  if (sincronizando) { otraVez = true; return; }
+  sincronizando = true; pintarSinc('🔄 Sincronizando…');
+  try {
+    for (let intento = 0; intento < 3; intento++) {
+      const remoto = await ghLeer();
+      const remotoN = remoto.data ? normalizar(remoto.data) : null;
+      const unido = remotoN ? fusionar(datos, remotoN) : datos;
+      if (canon(unido) !== canon(datos)) { datos = unido; guardarLocal(); tomarFoto(); pintar(); }
+      if (remotoN && canon(unido) === canon(remotoN)) break;
+      try { await ghEscribir(datos, remoto.sha); break; }
+      catch (e) { if (!e.conflicto || intento === 2) throw e; }
+    }
+    sinc.ultimo = Date.now(); sinc.error = '';
+  } catch (e) { sinc.error = mensajeError(e); }
+  guardarSinc(); sincronizando = false; pintarSinc();
+  if (otraVez) { otraVez = false; programarSync(); }
+}
+function hace(ts){
+  const s = Math.round((Date.now() - ts) / 1000);
+  if (s < 60) return 'hace un momento';
+  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+  return new Date(ts).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+}
+function pintarSinc(texto){
+  const conectado = !!sinc.token;
+  $('nube').textContent = !conectado ? '' : sinc.error ? ' ⚠️' : ' ☁️';
+  $('sForm').hidden = conectado; $('sListo').hidden = !conectado;
+  $('sEstado').classList.toggle('err', !!(conectado && sinc.error && !texto));
+  $('sEstado').textContent = texto || (!conectado ? 'Sin conectar: tus datos solo están en este dispositivo.'
+    : sinc.error ? '⚠️ ' + sinc.error
+    : sinc.ultimo ? `✅ Sincronizado ${hace(sinc.ultimo)} con ${sinc.repo}` : 'Conectado');
+}
+$('sConectar').onclick = () => {
+  const t = $('sToken').value.trim(); if (!t) { toast('Pega tu token primero'); return; }
+  sinc = { token: t, repo: $('sRepo').value.trim() || REPO_DEF };
+  guardarSinc(); $('sToken').value = ''; sincronizar();
+};
+$('sAhora').onclick = () => sincronizar();
+$('sQuitar').onclick = () => {
+  if (!confirm('¿Desconectar este dispositivo? Tus datos se quedan aquí, pero ya no se sincronizan.')) return;
+  sinc = {}; guardarSinc(); pintarSinc();
+};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
+window.addEventListener('online', () => sincronizar());
+
 /* ---------- Inicio ---------- */
 $('seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; vista.modo = b.dataset.m; pintar(); };
 $('prev').onclick = () => moverPeriodo(-1);
 $('next').onclick = () => moverPeriodo(1);
 $('cargarFijos').onclick = cargarFijos;
 
-cargar(); pintar();
+cargar(); pintar(); pintarSinc(); sincronizar();
 if (new URLSearchParams(location.search).has('agregar')) abrirMov(null);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
