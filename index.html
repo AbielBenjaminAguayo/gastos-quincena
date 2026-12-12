@@ -497,6 +497,10 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
   <div class="titulo" id="aTitulo"></div>
   <div class="detcta" id="aDet"></div>
   <span class="lbl2" id="aQue"></span>
+  <div class="tipo" id="aTipo" style="margin-bottom:10px">
+    <button data-t="pago">Pago</button>
+    <button data-t="bonif">Bonificación o devolución</button>
+  </div>
   <div class="fila">
     <div class="campo"><label for="aMonto">Monto</label><input id="aMonto" inputmode="decimal" placeholder="0.00"></div>
     <div class="campo"><label for="aFecha">Fecha</label><input id="aFecha" type="date"></div>
@@ -835,10 +839,14 @@ function estadoTdc(c){
   const k = cortesDe(c);
   const compras = todosGastos().filter(g => g.pago === c.id);
   const pagos = datos.abonos.filter(a => a.cuenta === c.id);
-  const delCorte = suma(compras.filter(g => g.fecha > k.ant && g.fecha <= k.ult));
-  const enCurso = suma(compras.filter(g => g.fecha > k.ult && g.fecha <= k.sig));
+  const bonifs = pagos.filter(a => a.bonif), soloPagos = pagos.filter(a => !a.bonif);
+  const enPeriodo = (l, d, h) => suma(l.filter(x => x.fecha > d && x.fecha <= h));
+  // Una bonificacion o devolucion baja el corte en el que cae (como en el estado de cuenta);
+  // un pago cubre el corte anterior
+  const delCorte = enPeriodo(compras, k.ant, k.ult) - enPeriodo(bonifs, k.ant, k.ult);
+  const enCurso = enPeriodo(compras, k.ult, k.sig) - enPeriodo(bonifs, k.ult, k.sig);
   const aMeses = suma(compras.filter(g => g.msi && g.fecha > k.sig));
-  const pagado = suma(pagos.filter(a => a.fecha > k.ult));
+  const pagado = suma(soloPagos.filter(a => a.fecha > k.ult));
   const saldo = (Number(c.inicial) || 0) + suma(compras) - suma(pagos);
   const porPagar = Math.max(0, Math.min(delCorte - pagado, saldo));
   return { ...k, delCorte, enCurso, aMeses, pagado, saldo, porPagar };
@@ -1374,7 +1382,7 @@ function movHTML(g){
   let e, n, cls = '', signo = '';
   if (g.t === 'a') {
     const c = ctaDe(g.cuenta) || {e:'💳', n:'Tarjeta', tipo:'credito'};
-    e = c.e; n = c.tipo === 'vales' ? `Recarga ${c.n}` : `Pago a ${c.n}`;
+    e = c.e; n = c.tipo === 'vales' ? `Recarga ${c.n}` : g.bonif ? `Bonificación ${c.n}` : `Pago a ${c.n}`;
     cls = c.tipo === 'vales' ? ' vale' : ' abo'; signo = c.tipo === 'vales' ? '+' : '';
   } else {
     const c = g.t === 'i' ? ingDe(g.cat) : catDe(g.cat);
@@ -1594,23 +1602,37 @@ function abrirAbono(c, a){
       Deuda total: <b>${fmt(t.saldo)}</b>${c.limite ? ` · disponible <b>${fmt(c.limite - t.saldo)}</b>` : ''}<br>
       Corte día ${c.corte} · pago límite día ${c.diaPago}`;
   }
-  $('aQue').textContent = a ? (vale ? 'Editar recarga' : 'Editar pago') : (vale ? 'Registrar una recarga' : 'Registrar un pago');
+  $('aQue').textContent = a ? (vale ? 'Editar recarga' : 'Editar movimiento') : (vale ? 'Registrar una recarga' : 'Registrar un movimiento');
+  aEd.bonif = !vale && !!a?.bonif;
+  $('aTipo').hidden = vale; pintarTipoAbono();
   let sugerido = a ? a.monto : vale ? (c.recarga || '') : (estadoTdc(c).porPagar || '');
   $('aMonto').value = sugerido || '';
   $('aFecha').value = a?.fecha || hoyISO();
   $('aNota').value = a?.nota || '';
-  $('aAyuda').textContent = vale ? 'Suma al saldo de tus vales. No cuenta como ingreso de dinero.'
-    : 'Baja tu deuda de la tarjeta. No cuenta como gasto nuevo: las compras ya se contaron cuando las registraste.';
+  $('aAyuda').textContent = vale ? 'Suma al saldo de tus vales. No cuenta como ingreso de dinero.' : '';
   $('aBorrar').hidden = !a;
   $('aGuardar').disabled = !numero($('aMonto').value);
   abrir('hojaAbono');
 }
 $('aMonto').oninput = () => { $('aGuardar').disabled = !numero($('aMonto').value); };
+function pintarTipoAbono(){
+  if (aEd.cuenta.tipo === 'vales') return;
+  $('aTipo').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.t === 'bonif') === aEd.bonif));
+  $('aAyuda').textContent = aEd.bonif
+    ? 'Dinero que el banco te regresa a la tarjeta (bonificación, devolución o cashback). Baja lo que debes en el corte donde aparece, con la fecha del estado de cuenta.'
+    : 'Lo que pagas a la tarjeta. Baja tu deuda y cubre el corte anterior. No cuenta como gasto nuevo: las compras ya se contaron cuando las registraste.';
+}
+$('aTipo').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const antes = aEd.bonif; aEd.bonif = b.dataset.t === 'bonif'; pintarTipoAbono();
+  if (aEd.bonif && !antes && !aEd.id && numero($('aMonto').value) === estadoTdc(aEd.cuenta).porPagar) { $('aMonto').value = ''; $('aGuardar').disabled = true; } // quita el monto sugerido del pago
+};
 $('aGuardar').onclick = () => {
   const rec = { monto: numero($('aMonto').value), fecha: $('aFecha').value || hoyISO(), nota: $('aNota').value.trim(), cuenta: aEd.cuenta.id };
   const previo = aEd.id && datos.abonos.find(x => x.id === aEd.id);
-  if (previo) Object.assign(previo, rec); else datos.abonos.push({ id: nuevoId(), creado: Date.now(), ...rec });
-  guardar(); cerrar(); pintar(); toast(aEd.cuenta.tipo === 'vales' ? 'Recarga guardada 🎫' : 'Pago guardado 💳');
+  if (previo) { Object.assign(previo, rec); if (aEd.bonif) previo.bonif = true; else delete previo.bonif; }
+  else datos.abonos.push({ id: nuevoId(), creado: Date.now(), ...rec, ...(aEd.bonif ? { bonif: true } : {}) });
+  guardar(); cerrar(); pintar(); toast(aEd.cuenta.tipo === 'vales' ? 'Recarga guardada 🎫' : aEd.bonif ? 'Bonificación guardada 🎁' : 'Pago guardado 💳');
 };
 $('aBorrar').onclick = () => {
   if (!confirm('¿Eliminar este movimiento?')) return;
