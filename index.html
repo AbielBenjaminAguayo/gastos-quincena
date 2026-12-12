@@ -99,6 +99,20 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .cta .bar i{display:block;height:100%;background:var(--brand-2);border-radius:5px}
 .cta.vales .big{color:var(--vale)}
 .cta.vales .bar i{background:var(--vale)}
+.ctares{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctares > div{background:var(--bg);border-radius:14px;padding:10px 12px;min-width:0}
+.ctares small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctares b{font-size:17px;font-variant-numeric:tabular-nums}
+.ctares .grande{grid-column:1/-1}
+.ctares .grande b{font-size:28px;letter-spacing:-.5px}
+.corte{margin-top:18px}
+.corte-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 2px 4px;border-bottom:1px solid var(--line)}
+.corte-h b{font-size:15px;white-space:nowrap}
+.corte-h span{font-size:12px;color:var(--muted);text-align:right}
+.corte-h span strong{color:var(--ink)}
+.corte .mov.compramsi .m{color:var(--muted);font-weight:500}
+.corte .mov .m.abo{color:var(--ok)}
+.corte .vacio{padding:12px 4px}
 .detcta{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6;color:var(--muted);margin-bottom:12px}
 .detcta b{color:var(--ink);font-variant-numeric:tabular-nums}
 .dia{font-size:12px;color:var(--muted);font-weight:600;padding:9px 2px 1px}
@@ -492,6 +506,18 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 </div>
 
 <!-- Hoja: pago a tarjeta o recarga de vales -->
+<!-- Hoja: detalle de una tarjeta con todos sus movimientos -->
+<div class="hoja" id="hojaCta">
+  <div class="asa"></div>
+  <div class="cabeza2"><div class="titulo" id="ctaTit"></div><button class="tacho" id="ctaCerrar" aria-label="Cerrar">✕</button></div>
+  <div class="ctares" id="ctaRes"></div>
+  <div class="fila" style="margin:10px 0 0">
+    <button class="btn2" id="ctaMov" style="margin:0">＋ Registrar pago</button>
+    <button class="btn2" id="ctaEdit" style="margin:0">⚙️ Editar tarjeta</button>
+  </div>
+  <div id="ctaLista"></div>
+</div>
+
 <div class="hoja" id="hojaAbono">
   <div class="asa"></div>
   <div class="titulo" id="aTitulo"></div>
@@ -745,6 +771,7 @@ const p2 = n => String(n).padStart(2,'0');
 const iso = (a, m, d) => `${a}-${p2(m+1)}-${p2(d)}`;
 const hoyISO = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth(), d.getDate()); };
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+let ctaAbierta = null; // tarjeta con el detalle abierto: al cerrar una ventana que se abrio desde ahi, se regresa a el
 const suma = l => l.reduce((s,x) => s + (Number(x.monto) || 0), 0);
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function escapar(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1440,11 +1467,16 @@ function verMas(e){
 $('movs').onclick = e => { if (!verMas(e)) abrirDesdeLista(e); };
 $('cats').onclick = verMas;
 $('msis').onclick = abrirDesdeLista;
-$('ctas').onclick = e => { const b = e.target.closest('[data-abono]'); if (b) abrirAbono(ctaDe(b.dataset.abono), null); };
+$('ctas').onclick = e => { const b = e.target.closest('[data-abono]'); if (b) abrirCta(ctaDe(b.dataset.abono)); };
 
 /* ---------- Hojas ---------- */
 function abrir(id){ document.querySelectorAll('.hoja').forEach(h => h.classList.toggle('on', h.id === id)); $('velo').classList.add('on'); }
-function cerrar(){ $('velo').classList.remove('on'); document.querySelectorAll('.hoja').forEach(h => h.classList.remove('on')); }
+function cerrar(){
+  const regresar = ctaAbierta && !$('hojaCta').classList.contains('on') && document.querySelector('.hoja.on');
+  $('velo').classList.remove('on'); document.querySelectorAll('.hoja').forEach(h => h.classList.remove('on'));
+  if (regresar) setTimeout(() => { if (ctaAbierta && ctaDe(ctaAbierta)) { pintarCta(); abrir('hojaCta'); } else ctaAbierta = null; }, 0);
+  else ctaAbierta = null;
+}
 $('velo').onclick = () => { if ($('hojaAjustes').classList.contains('on')) guardarPresu(); cerrar(); pintar(); };
 $('cancelarMov').onclick = () => { cerrar(); pintar(); };
 // Deslizar hacia abajo desde la parte de arriba de cualquier ventana para cerrarla
@@ -1599,6 +1631,7 @@ function abrirAbono(c, a){
   aEd = { cuenta: c, id: a?.id || null };
   const vale = c.tipo === 'vales';
   $('aTitulo').textContent = `${c.e} ${c.n}`;
+  $('aDet').hidden = !!ctaAbierta;
   if (vale) {
     const v = estadoVales(c);
     $('aDet').innerHTML = `Saldo disponible: <b>${fmt(v.saldo)}</b><br>Usado en este periodo: <b>${fmt(v.usadoPer)}</b>`
@@ -1749,7 +1782,87 @@ function guardarPresu(){ // solo guarda lo que cambiaste aqui (no pisa lo que ll
 $('btnAjustes').onclick = () => { mostrarPresu(); $('sRepo').value = sinc.repo || REPO_DEF; pintarAjustes(); pintarSinc(); irAj('menu'); abrir('hojaAjustes'); };
 $('nube').onclick = e => { e.stopPropagation(); $('btnAjustes').click(); };
 $('cerrarAjustes').onclick = () => { guardarPresu(); cerrar(); pintar(); };
-function volverAjustes(){ pintarAjustes(); abrir('hojaAjustes'); pintar(); }
+function volverAjustes(){ if (ctaAbierta && ctaDe(ctaAbierta)) { pintar(); pintarCta(); abrir('hojaCta'); return; } pintarAjustes(); abrir('hojaAjustes'); pintar(); }
+
+/* ---------- Detalle de una tarjeta: todos sus movimientos por corte ---------- */
+let verFuturas = false;
+function abrirCta(c){ if (!c) return; ctaAbierta = c.id; verFuturas = false; pintarCta(); abrir('hojaCta'); $('hojaCta').scrollTop = 0; }
+function filaCta(g, vale){
+  let e, n, det = [], monto = fmt(g.monto), cls = '';
+  if (g.t === 'a') {
+    e = g.bonif ? '🎁' : vale ? '🎫' : '💸'; n = g.bonif ? 'Bonificación' : vale ? 'Recarga' : 'Pago';
+    monto = '+' + monto; cls = ' abo'; if (g.nota) det.push(g.nota);
+  } else {
+    const c = catDe(g.cat), partes = (g.nota || '').split(' · ');
+    e = c.e; n = partes[0] || c.n;
+    if (g.msi && !g.info) det.push(partes.slice(1).join(' · '));
+    else if (g.info) det.push(partes.slice(1).join(' · ') + ' · no se suma aquí');
+    else if (g.nota) det.push(c.n);
+  }
+  det.unshift(g.fecha === hoyISO() ? 'Hoy' : fechaCorta(g.fecha));
+  return `<div class="mov${g.info ? ' compramsi' : ''}" data-id="${escapar(g.id)}" data-t="${g.t}"><span class="e">${escapar(e)}</span>
+    <div class="t"><b>${escapar(n)}</b><span>${escapar(det.filter(Boolean).join(' · '))}</span></div><span class="m${cls}">${monto}</span></div>`;
+}
+const ordenMovs = l => l.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado || 0) - (a.creado || 0));
+function pintarCta(){
+  const c = ctaDe(ctaAbierta); if (!c) return;
+  const vale = c.tipo === 'vales';
+  $('ctaTit').textContent = `${c.e} ${c.n}`;
+  $('ctaMov').textContent = vale ? '＋ Registrar recarga' : '＋ Registrar pago';
+  const abonos = datos.abonos.filter(a => a.cuenta === c.id).map(a => ({...a, t: 'a'}));
+  let html = '';
+  if (vale) {
+    const v = estadoVales(c);
+    $('ctaRes').innerHTML = `<div class="grande"><small>Saldo disponible</small><b>${fmt(v.saldo)}</b></div>
+      <div><small>Usado en este periodo</small><b>${fmt(v.usadoPer)}</b></div><div><small>Recarga</small><b>${c.recarga ? fmt(c.recarga) : '—'}</b></div>`;
+    const movs = datos.gastos.filter(g => g.pago === c.id).map(g => ({...g, t: 'g'})).concat(abonos);
+    const meses = [...new Set(movs.map(m => m.fecha.slice(0, 7)))].sort().reverse();
+    html = meses.map(ym => {
+      const l = movs.filter(m => m.fecha.startsWith(ym)), [a, mm] = ym.split('-').map(Number);
+      return `<div class="corte"><div class="corte-h"><b style="text-transform:capitalize">${MESES[mm - 1]} ${a}</b><span>Gastado <strong>${fmt(suma(l.filter(x => x.t === 'g')))}</strong>`
+        + `${l.some(x => x.t === 'a') ? ` · Recargas <strong>${fmt(suma(l.filter(x => x.t === 'a')))}</strong>` : ''}</span></div>${ordenMovs(l).map(g => filaCta(g, true)).join('')}</div>`;
+    }).join('');
+  } else {
+    const t = estadoTdc(c), k = cortesDe(c);
+    $('ctaRes').innerHTML = `<div class="grande"><small>Por pagar · ${lbTdc(t).replace(/<[^>]+>/g, '')}</small><b>${fmt(t.porPagar)}</b></div>
+      <div><small>Deuda total</small><b>${fmt(t.saldo)}</b></div>
+      <div><small>${c.limite ? 'Disponible' : 'Para el siguiente corte'}</small><b>${fmt(c.limite ? c.limite - t.saldo : t.enCurso)}</b></div>`;
+    // Cada movimiento va al corte que lo incluye (el dia de corte cuenta en ese corte)
+    const corteDe = f => { const [y, m] = f.split('-').map(Number); const d = diaEn(y, m - 1, c.corte); return f <= d ? d : diaEn(y, m, c.corte); };
+    const compras = todosGastos().filter(g => g.pago === c.id).map(g => ({...g, t: 'g'}));
+    const compraMsi = datos.msi.filter(m => m.cuenta === c.id).map(m => ({ id: `m:${m.id}:x`, t: 'g', info: true, monto: m.total,
+      cat: m.cat, fecha: m.fecha, creado: m.creado, nota: `${m.nota || catDe(m.cat).n} · a ${m.meses} meses` }));
+    const todos = compras.concat(compraMsi, abonos), grupos = new Map();
+    todos.forEach(g => { const d = corteDe(g.fecha); if (!grupos.has(d)) grupos.set(d, []); grupos.get(d).push(g); });
+    if (!grupos.has(k.sig)) grupos.set(k.sig, []);
+    const totalCorte = l => Math.max(0, suma(l.filter(x => x.t === 'g' && !x.msi && !x.info)) - suma(l.filter(x => x.t === 'a' && x.bonif)))
+      + suma(l.filter(x => x.t === 'g' && x.msi && !x.info));
+    const fechas = [...grupos.keys()].sort().reverse();
+    const futuras = fechas.filter(d => d > k.sig).reverse();
+    fechas.filter(d => d <= k.sig).forEach(d => {
+      const l = grupos.get(d), total = totalCorte(l);
+      let tit, info;
+      if (d === k.sig) { tit = `Siguiente corte · ${fechaCorta(d)}`; info = `Llevas <strong>${fmt(total)}</strong>`; }
+      else if (d === k.ult) { tit = `Corte del ${fechaCorta(d)}`; info = t.porPagar > 0 ? `Por pagar <strong>${fmt(t.porPagar)}</strong> · antes del ${fechaCorta(t.lim)}` : total > 0 ? 'Pagado ✅' : `Total <strong>${fmt(total)}</strong>`; }
+      else { tit = `Corte del ${fechaCorta(d)}`; info = `Total <strong>${fmt(total)}</strong>`; }
+      html += `<div class="corte"><div class="corte-h"><b>${tit}</b><span>${info}</span></div>`
+        + (l.length ? ordenMovs(l).map(g => filaCta(g, false)).join('') : `<div class="vacio">Sin movimientos todavía</div>`) + `</div>`;
+    });
+    if (futuras.length) { // al final y cerradas: las mensualidades de los proximos cortes
+      const tot = suma(futuras.flatMap(d => grupos.get(d).filter(x => x.msi)));
+      html += `<div class="corte"><button class="corte-h" data-fut style="width:100%;text-align:left"><b>Mensualidades que vienen ${verFuturas ? '▴' : '▾'}</b>`
+        + `<span><strong>${fmt(tot)}</strong> en ${futuras.length} corte${futuras.length === 1 ? '' : 's'}</span></button>`
+        + (verFuturas ? futuras.map(d => { const l = grupos.get(d).filter(x => x.msi);
+            return `<div class="mov"><span class="e">🗓️</span><div class="t"><b>Corte del ${fechaCorta(d)}</b><span>${l.length} mensualidad${l.length === 1 ? '' : 'es'}</span></div><span class="m">${fmt(suma(l))}</span></div>`; }).join('') : '')
+        + `</div>`;
+    }
+  }
+  $('ctaLista').innerHTML = html || `<div class="vacio">Aún no hay movimientos con esta tarjeta</div>`;
+}
+$('ctaLista').onclick = e => { if (e.target.closest('[data-fut]')) { verFuturas = !verFuturas; pintarCta(); return; } abrirDesdeLista(e); };
+$('ctaCerrar').onclick = () => { cerrar(); pintar(); };
+$('ctaMov').onclick = () => abrirAbono(ctaDe(ctaAbierta), null);
+$('ctaEdit').onclick = () => abrirCuenta(ctaDe(ctaAbierta));
 const AJ_TIT = { menu: 'Ajustes', ctas: 'Tarjetas y vales', fijos: 'Fijos', cats: 'Categorías', sinc: 'Sincronizar', datos: 'Respaldo y Excel' };
 let ajPag = 'menu';
 function irAj(pag){
@@ -2138,7 +2251,7 @@ function irPag(p){
 document.querySelectorAll('.tabbar [data-pag]').forEach(b => b.onclick = () => irPag(b.dataset.pag));
 $('verTodos').onclick = () => irPag('movs');
 $('verTarjetas').onclick = () => irPag('tarjetas');
-$('miniCtas').onclick = e => { const b = e.target.closest('[data-mini]'); if (b) abrirAbono(ctaDe(b.dataset.mini), null); };
+$('miniCtas').onclick = e => { const b = e.target.closest('[data-mini]'); if (b) abrirCta(ctaDe(b.dataset.mini)); };
 $('ultimos').onclick = abrirDesdeLista;
 $('admTarjetas').onclick = () => { $('btnAjustes').click(); irAj('ctas'); };
 $('btnBuscar').onclick = () => {
