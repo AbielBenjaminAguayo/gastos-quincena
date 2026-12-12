@@ -805,7 +805,7 @@ function diaEn(anio, mes, dia){ // mes puede salirse de 0..11
 function cortesDe(c, hoyStr = hoyISO()){
   const [y, m] = hoyStr.split('-').map(Number);
   let mc = m - 1;                                   // mes del ultimo corte
-  if (diaEn(y, mc, c.corte) >= hoyStr) mc--;        // el corte de este mes aun no pasa (o es hoy)
+  if (diaEn(y, mc, c.corte) > hoyStr) mc--;         // el corte de este mes aun no pasa (el dia de corte ya cuenta)
   const ult = diaEn(y, mc, c.corte), ant = diaEn(y, mc - 1, c.corte), sig = diaEn(y, mc + 1, c.corte);
   let lim = diaEn(y, mc, c.diaPago);
   if (lim <= ult) lim = diaEn(y, mc + 1, c.diaPago);
@@ -818,15 +818,21 @@ function primerCorte(c, fecha){
   if (f < fecha) f = diaEn(y, m, c.corte);
   return f;
 }
+// Como los bancos (BBVA): cada mensualidad se redondea hacia arriba a pesos completos y la ultima ajusta
+function cuotaMsi(total, meses){
+  const c = Math.ceil(total / meses);
+  return c * (meses - 1) < total ? c : Math.floor(total / meses * 100) / 100;
+}
+const ultimaMsi = (total, meses) => Math.round((total - cuotaMsi(total, meses) * (meses - 1)) * 100) / 100;
 function mensualidadesDe(m){
   const c = ctaDe(m.cuenta);
   let y, mes, dia;
   if (c && c.corte) { const f = primerCorte(c, m.fecha).split('-').map(Number); y = f[0]; mes = f[1] - 1; dia = c.corte; }
   else { const f = m.fecha.split('-').map(Number); y = f[0]; mes = f[1] - 1; dia = f[2]; }
-  const cuota = Math.floor(m.total / m.meses * 100) / 100;
+  const cuota = cuotaMsi(m.total, m.meses);
   const out = [];
   for (let k = (m.ya || 0); k < m.meses; k++) {
-    const monto = k === m.meses - 1 ? Math.round((m.total - cuota * (m.meses - 1)) * 100) / 100 : cuota;
+    const monto = k === m.meses - 1 ? ultimaMsi(m.total, m.meses) : cuota;
     out.push({ id: `m:${m.id}:${k}`, msi: m.id, monto, cat: m.cat, pago: m.cuenta, creado: m.creado,
       fecha: diaEn(y, mes + k, dia), nota: `${m.nota ? m.nota + ' · ' : ''}${k + 1} de ${m.meses} a meses` });
   }
@@ -843,8 +849,11 @@ function estadoTdc(c){
   const enPeriodo = (l, d, h) => suma(l.filter(x => x.fecha > d && x.fecha <= h));
   // Una bonificacion o devolucion baja el corte en el que cae (como en el estado de cuenta);
   // un pago cubre el corte anterior
-  const delCorte = enPeriodo(compras, k.ant, k.ult) - enPeriodo(bonifs, k.ant, k.ult);
-  const enCurso = enPeriodo(compras, k.ult, k.sig) - enPeriodo(bonifs, k.ult, k.sig);
+  // La bonificacion baja primero las compras normales del corte; lo que sobra baja la deuda,
+  // pero las mensualidades a meses del corte se pagan completas (como en el estado de cuenta)
+  const corte = (d, h) => Math.max(0, enPeriodo(compras.filter(g => !g.msi), d, h) - enPeriodo(bonifs, d, h))
+    + enPeriodo(compras.filter(g => g.msi), d, h);
+  const delCorte = corte(k.ant, k.ult), enCurso = corte(k.ult, k.sig);
   const aMeses = suma(compras.filter(g => g.msi && g.fecha > k.sig));
   const pagado = suma(soloPagos.filter(a => a.fecha > k.ult));
   const saldo = (Number(c.inicial) || 0) + suma(compras) - suma(pagos);
@@ -1089,7 +1098,7 @@ function actualizarLinea(){
   const c = d.cat ? (d.t === 'i' ? ingDe(d.cat) : catDe(d.cat)) : null, p = pagoDe(d.pago);
   const fechaTxt = d.fecha === hoyISO() ? 'Hoy' : diasEntre(d.fecha, hoyISO()) === 1 ? 'Ayer' : fechaCorta(d.fecha);
   const montoTxt = d.monto ? `${d.t === 'i' ? '+' : ''}${fmt(d.monto)}` : '$ ¿cuánto?';
-  const detalle = [d.t === 'i' ? 'Ingreso' : '', p ? `${p.e} ${p.n}` : '', fechaTxt, d.meses ? `${fmt(Math.floor(d.monto / d.meses * 100) / 100)} al mes` : '', d.nota].filter(Boolean);
+  const detalle = [d.t === 'i' ? 'Ingreso' : '', p ? `${p.e} ${p.n}` : '', fechaTxt, d.meses ? `${fmt(cuotaMsi(d.monto, d.meses))} al mes` : '', d.nota].filter(Boolean);
   let html = `<div class="vprev"><button class="vinfo" data-l="editar"><span class="e">${c ? escapar(c.e) : '❓'}</span><span class="t">`
     + `<b>${c ? escapar(c.n) : 'Elige categoría'} · <span class="${d.t === 'i' ? 'ing' : ''}">${montoTxt}</span>${d.meses ? ` a ${d.meses} meses` : ''}</b>`
     + `<small>${escapar(detalle.join(' · '))}</small></span></button>`
@@ -1486,11 +1495,12 @@ function pintarHoja(){
   const total = parseFloat(edit.texto);
   if (edit.meses && total > 0) {
     const ya = Math.min(parseInt($('msiYa').value, 10) || 0, edit.meses - 1);
-    const cuota = Math.floor(total / edit.meses * 100) / 100;
+    const cuota = cuotaMsi(total, edit.meses), ultima = ultimaMsi(total, edit.meses);
+    const ultTxt = ultima !== cuota ? ` (la última de ${fmt(ultima)})` : '';
     const c = ctaDe(edit.pago), f1 = primerCorte(c, $('fecha').value || hoyISO()).split('-').map(Number);
     const sig = diaEn(f1[0], f1[1] - 1 + ya, c.corte);
-    $('msiInfo').textContent = ya ? `Te quedan ${edit.meses - ya} mensualidades de ${fmt(cuota)}; la siguiente cae en el corte del ${fechaCorta(sig)}.`
-      : `${edit.meses} mensualidades de ${fmt(cuota)}; la primera cae en el corte del ${fechaCorta(sig)}.`;
+    $('msiInfo').textContent = ya ? `Te quedan ${edit.meses - ya} mensualidades de ${fmt(cuota)}${ultTxt}; la siguiente cae en el corte del ${fechaCorta(sig)}.`
+      : `${edit.meses} mensualidades de ${fmt(cuota)}${ultTxt}; la primera cae en el corte del ${fechaCorta(sig)}.`;
   } else $('msiInfo').textContent = '';
   $('guardar').disabled = !(total > 0 && edit.cat);
 }
