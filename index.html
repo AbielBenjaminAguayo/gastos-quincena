@@ -868,9 +868,22 @@ function mensualidadesDe(m){
 const mensualidades = () => datos.msi.flatMap(mensualidadesDe);
 const todosGastos = () => datos.gastos.concat(mensualidades());
 
+// Ultimo corte cerrado a una fecha (el dia de corte cuenta)
+function ultCorteAl(c, f){ const [y, m] = f.split('-').map(Number); const d = diaEn(y, m - 1, c.corte); return d <= f ? d : diaEn(y, m - 2, c.corte); }
+// "Saldo del ultimo corte" que ya debias al dar de alta la tarjeta: cuenta en el corte que estaba cerrado
+// cuando lo capturaste (si no se guardo, se toma la fecha en que creaste la tarjeta)
+function corteInicial(c){
+  if (!(Number(c.inicial) > 0) || !c.corte) return null;
+  if (c.inicialCorte) return c.inicialCorte;
+  const ms = parseInt(String(c.id).slice(1, -4), 36);
+  if (!ms || ms < 1.6e12 || ms > Date.now() + 864e5) return null;
+  const d = new Date(ms); return ultCorteAl(c, iso(d.getFullYear(), d.getMonth(), d.getDate()));
+}
 function estadoTdc(c){
   const k = cortesDe(c);
   const compras = todosGastos().filter(g => g.pago === c.id);
+  const ci = corteInicial(c);
+  const conInicial = ci ? compras.concat([{ monto: Number(c.inicial), fecha: ci }]) : compras;
   const pagos = datos.abonos.filter(a => a.cuenta === c.id);
   const bonifs = pagos.filter(a => a.bonif), soloPagos = pagos.filter(a => !a.bonif);
   const enPeriodo = (l, d, h) => suma(l.filter(x => x.fecha > d && x.fecha <= h));
@@ -878,7 +891,7 @@ function estadoTdc(c){
   // un pago cubre el corte anterior
   // La bonificacion baja primero las compras normales del corte; lo que sobra baja la deuda,
   // pero las mensualidades a meses del corte se pagan completas (como en el estado de cuenta)
-  const corte = (d, h) => Math.max(0, enPeriodo(compras.filter(g => !g.msi), d, h) - enPeriodo(bonifs, d, h))
+  const corte = (d, h) => Math.max(0, enPeriodo(conInicial.filter(g => !g.msi), d, h) - enPeriodo(bonifs, d, h))
     + enPeriodo(compras.filter(g => g.msi), d, h);
   const delCorte = corte(k.ant, k.ult), enCurso = corte(k.ult, k.sig);
   const aMeses = suma(compras.filter(g => g.msi && g.fecha > k.sig));
@@ -1792,6 +1805,8 @@ function filaCta(g, vale){
   if (g.t === 'a') {
     e = g.bonif ? '🎁' : vale ? '🎫' : '💸'; n = g.bonif ? 'Bonificación' : vale ? 'Recarga' : 'Pago';
     monto = '+' + monto; cls = ' abo'; if (g.nota) det.push(g.nota);
+  } else if (g.ini) {
+    e = '🧾'; n = 'Saldo del corte (ya lo debías)'; det.push('lo capturaste al dar de alta la tarjeta');
   } else {
     const c = catDe(g.cat), partes = (g.nota || '').split(' · ');
     e = c.e; n = partes[0] || c.n;
@@ -1832,7 +1847,9 @@ function pintarCta(){
     const compras = todosGastos().filter(g => g.pago === c.id).map(g => ({...g, t: 'g'}));
     const compraMsi = datos.msi.filter(m => m.cuenta === c.id).map(m => ({ id: `m:${m.id}:x`, t: 'g', info: true, monto: m.total,
       cat: m.cat, fecha: m.fecha, creado: m.creado, nota: `${m.nota || catDe(m.cat).n} · a ${m.meses} meses` }));
-    const todos = compras.concat(compraMsi, abonos), grupos = new Map();
+    const ci = corteInicial(c);
+    const ini = ci ? [{ id: 'ini:' + c.id, t: 'g', ini: true, monto: Number(c.inicial), fecha: ci, cat: 'otros', creado: 0 }] : [];
+    const todos = compras.concat(compraMsi, abonos, ini), grupos = new Map();
     todos.forEach(g => { const d = corteDe(g.fecha); if (!grupos.has(d)) grupos.set(d, []); grupos.get(d).push(g); });
     if (!grupos.has(k.sig)) grupos.set(k.sig, []);
     const totalCorte = l => Math.max(0, suma(l.filter(x => x.t === 'g' && !x.msi && !x.info)) - suma(l.filter(x => x.t === 'a' && x.bonif)))
@@ -1859,7 +1876,11 @@ function pintarCta(){
   }
   $('ctaLista').innerHTML = html || `<div class="vacio">Aún no hay movimientos con esta tarjeta</div>`;
 }
-$('ctaLista').onclick = e => { if (e.target.closest('[data-fut]')) { verFuturas = !verFuturas; pintarCta(); return; } abrirDesdeLista(e); };
+$('ctaLista').onclick = e => {
+  if (e.target.closest('[data-fut]')) { verFuturas = !verFuturas; pintarCta(); return; }
+  if (e.target.closest('.mov')?.dataset.id.startsWith('ini:')) { abrirCuenta(ctaDe(ctaAbierta)); return; }
+  abrirDesdeLista(e);
+};
 $('ctaCerrar').onclick = () => { cerrar(); pintar(); };
 $('ctaMov').onclick = () => abrirAbono(ctaDe(ctaAbierta), null);
 $('ctaEdit').onclick = () => abrirCuenta(ctaDe(ctaAbierta));
@@ -1889,10 +1910,10 @@ function pintarCuenta(){
   $('ctEmojis').innerHTML = (vale ? EMOJIS_VALE : EMOJIS_TDC).map(e => `<button class="${e === ctEd.e ? 'on' : ''}" data-e="${e}">${e}</button>`).join('');
   $('ctCredito').hidden = vale; $('ctVales').hidden = !vale; $('ctLimiteC').hidden = vale; $('ctRecargaC').hidden = !vale;
   document.querySelectorAll('#ctCuando button').forEach(b => b.classList.toggle('on', b.dataset.c === ctEd.cuando));
-  $('ctInicialLbl').textContent = vale ? 'Saldo de hoy' : 'Debes hoy (opcional)';
+  $('ctInicialLbl').textContent = vale ? 'Saldo de hoy' : 'Saldo del último corte';
   $('ctAyuda').textContent = vale
     ? 'Cada vez que pagues con vales, elige esta tarjeta como forma de pago. Esos gastos cuentan en lo gastado, pero no te bajan el disponible de tu dinero.'
-    : 'Cuando compres con esta tarjeta, elígela como forma de pago. La app calcula cuánto pagar en cada corte; el monto exacto siempre es el de tu estado de cuenta. Si tienes compras a meses, regístralas como compra a meses y no las sumes en lo que debes hoy.';
+    : 'Saldo del último corte: lo que tu banco dice que debes pagar del corte que ya cerró (el "saldo a pagar"), si esas compras no las registraste aquí. Las compras de después del corte regístralas en la app, y las compras a meses como compra a meses.';
   validarCuenta();
 }
 function abrirCuenta(c, tipo){
@@ -1917,6 +1938,10 @@ $('ctGuardar').onclick = () => {
   if (c.tipo === 'vales') Object.assign(c, { recarga: numero($('ctRecarga').value), cuando: ctEd.cuando });
   else Object.assign(c, { corte: diaValido($('ctCorte').value), diaPago: diaValido($('ctPago').value), limite: numero($('ctLimite').value) || null });
   const i = datos.cuentas.findIndex(x => x.id === c.id);
+  if (c.tipo === 'credito' && c.inicial > 0) { // el saldo capturado pertenece al ultimo corte cerrado
+    const prev = i >= 0 ? datos.cuentas[i] : null;
+    c.inicialCorte = prev && prev.inicial === c.inicial && prev.corte === c.corte && corteInicial(prev) ? corteInicial(prev) : ultCorteAl(c, hoyISO());
+  }
   if (i >= 0) datos.cuentas[i] = c; else datos.cuentas.push(c);
   guardar(); volverAjustes(); toast(c.tipo === 'vales' ? 'Vales guardados 🎫' : 'Tarjeta guardada 💳');
 };
