@@ -193,6 +193,9 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .hmini.vercalc{cursor:pointer}
 .hmini .cuentas{display:inline-block;margin:4px 0 0 4px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-weight:600}
 .calc{margin:2px 0 10px}
+#apartarLista .item{cursor:default}
+#apartarLista input{width:108px;flex:0 0 auto;text-align:right;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);outline:none}
+#apartarLista input:focus{border-color:var(--brand)}
 .calc .cl{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
 .calc .cl span{font-size:15px}
 .calc .cl small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
@@ -435,6 +438,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     <section id="secAps">
       <h2>Apartados<button class="info" data-ayuda="aps" aria-label="¿Qué es?">i</button></h2>
       <div class="lista card" id="aps"></div>
+      <button class="guardar" id="hacerAps" style="margin-top:10px">🐷 Hacer mis apartados</button>
       <button class="btn2" id="nuevoAp2">＋ Agregar apartado</button>
     </section>
     <section id="secMsi" hidden>
@@ -548,6 +552,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     <div class="campo"><label for="aMonto">Monto</label><input id="aMonto" inputmode="decimal" placeholder="0.00"></div>
     <div class="campo"><label for="aFecha">Fecha</label><input id="aFecha" type="date"></div>
   </div>
+  <div id="aDesdeWrap"><span class="lbl2">¿De dónde salió?</span><div class="pills" id="aDesde"></div></div>
   <div class="fila"><input id="aNota" placeholder="Nota (opcional)" maxlength="60"></div>
   <p class="nota" id="aAyuda"></p>
   <button class="guardar" id="aGuardar" disabled>Guardar</button>
@@ -597,7 +602,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
     </div>
     <div class="lista card menu" id="ajMenu">
       <button class="item" data-aj="ctas"><span class="e">💳</span><span class="t"><b>Tarjetas y vales</b><span id="rCtas"></span></span><span class="m">›</span></button>
-      <button class="item" data-aj="aps"><span class="e">🐷</span><span class="t"><b>Apartados y diezmo</b><span id="rAps"></span></span><span class="m">›</span></button>
+      <button class="item" data-aj="aps"><span class="e">🏦</span><span class="t"><b>Tu cuenta y apartados</b><span id="rAps"></span></span><span class="m">›</span></button>
       <button class="item" data-aj="fijos"><span class="e">📌</span><span class="t"><b>Fijos de cada quincena</b><span id="rFijos"></span></span><span class="m">›</span></button>
       <button class="item" data-aj="cats"><span class="e">🏷️</span><span class="t"><b>Categorías</b><span id="rCats"></span></span><span class="m">›</span></button>
       <button class="item" data-aj="sinc"><span class="e">☁️</span><span class="t"><b>Sincronizar cel y compu</b><span id="rSinc"></span></span><span class="m">›</span></button>
@@ -615,10 +620,13 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
   </div>
 
   <div class="ajpag" data-pag="aps" hidden>
-    <div class="fila"><div class="campo"><label for="apDiezmo">Diezmo: % de tu sueldo</label><input id="apDiezmo" inputmode="decimal" placeholder="Ej. 10 (vacío = sin diezmo)"></div></div>
+    <div class="fila">
+      <div class="campo"><label for="apCuenta">Tienes hoy en tu cuenta</label><input id="apCuenta" inputmode="decimal" placeholder="Ej. 500.56"></div>
+      <div class="campo"><label for="apDiezmo">Diezmo (% sueldo)</label><input id="apDiezmo" inputmode="decimal" placeholder="Ej. 10"></div>
+    </div>
+    <p class="nota" style="margin:-2px 2px 10px">Pon el <b>saldo disponible</b> de tu banco (sin apartados). Si algún día no cuadra, corrígelo aquí.</p>
     <div class="lista card" id="listaAps"></div>
     <button class="btn2" id="nuevoAp">＋ Agregar apartado</button>
-    <p class="nota">Lo que apartas cada quincena se resta de lo que te queda. Cuando pagues algo con ese dinero (la renta, por ejemplo), elige el apartado como forma de pago para que no se reste dos veces.</p>
   </div>
 
   <div class="ajpag" data-pag="fijos" hidden>
@@ -686,6 +694,15 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
   <div class="acciones dos"><button class="btn2" id="ctCancelar">Cancelar</button><button class="guardar" id="ctGuardar" disabled>Guardar</button></div>
 </div>
 
+<!-- Hoja: hacer mis apartados -->
+<div class="hoja" id="hojaApartar">
+  <div class="asa"></div>
+  <div class="titulo">🐷 Hacer mis apartados</div>
+  <p class="nota" style="margin:0 2px 10px">Lo que mandas a tus apartados sale de tu cuenta. Cambia el monto si esta vez pones otra cantidad, o déjalo en 0.</p>
+  <div class="lista card" id="apartarLista"></div>
+  <div class="acciones dos"><button class="btn2" id="apartarCancelar">Cancelar</button><button class="guardar" id="apartarOk">Apartar</button></div>
+</div>
+
 <!-- Hoja: apartado -->
 <div class="hoja" id="hojaAp">
   <div class="asa"></div>
@@ -693,10 +710,10 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
   <div class="emojis" id="apEmojis" style="grid-template-columns:repeat(8,1fr)"></div>
   <div class="fila"><div class="campo"><label for="apNombre">Nombre</label><input id="apNombre" placeholder="Ej. Renta" maxlength="18"></div></div>
   <div class="fila">
-    <div class="campo"><label for="apMonto">Le pones cada quincena</label><input id="apMonto" inputmode="decimal" placeholder="Ej. 2250"></div>
+    <div class="campo"><label for="apMonto">Le pones cada vez</label><input id="apMonto" inputmode="decimal" placeholder="Ej. 2250"></div>
     <div class="campo"><label for="apSaldo">Tiene hoy</label><input id="apSaldo" inputmode="decimal" placeholder="0"></div>
   </div>
-  <p class="nota" style="margin-top:2px">Pon lo mismo que en tu banco. Lo de cada quincena se resta de lo que te queda; lo que pagues con el apartado sale de aquí.</p>
+  <p class="nota" style="margin-top:2px">Pon lo mismo que en tu banco. Lo que le mandas con <b>🐷 Hacer mis apartados</b> sale de tu cuenta; lo que pagas con el apartado sale de aquí.</p>
   <div class="acciones dos"><button class="btn2" id="apCancelar">Cancelar</button><button class="guardar" id="apGuardar" disabled>Guardar</button></div>
 </div>
 
@@ -764,8 +781,9 @@ let datos = {};
 let memoria = null;
 function normalizar(d){
   d = d && typeof d === 'object' ? d : {};
-  for (const k of ['gastos','ingresos','fijos','cuentas','abonos','msi','apartados']) if (!Array.isArray(d[k])) d[k] = [];
+  for (const k of ['gastos','ingresos','fijos','cuentas','abonos','msi','apartados','movAps']) if (!Array.isArray(d[k])) d[k] = [];
   if (!d.diezmo || !(Number(d.diezmo.pct) > 0)) d.diezmo = null;
+  if (!d.saldo || !isFinite(Number(d.saldo.monto)) || !d.saldo.fecha) d.saldo = null;
   if (!Array.isArray(d.cats) || !d.cats.length) d.cats = CATS_BASE.map(c => ({...c}));
   if (!d.ultPago) d.ultPago = 'efectivo';
   if (!(d.presupuesto > 0)) d.presupuesto = null;
@@ -774,7 +792,7 @@ function normalizar(d){
   if (typeof d.nombre !== 'string') d.nombre = '';
   return d;
 }
-const COLS = ['gastos','ingresos','abonos','msi','fijos','cuentas','cats','apartados'];
+const COLS = ['gastos','ingresos','abonos','msi','fijos','cuentas','cats','apartados','movAps'];
 function cargar(){
   try { const t = localStorage.getItem(KEY); datos = normalizar(t ? JSON.parse(t) : null); }
   catch(e){ datos = normalizar(memoria); }
@@ -789,7 +807,7 @@ function guardarLocal(){
 let foto = null;
 const sinMod = x => { const { mod, ...r } = x; return JSON.stringify(r); };
 function tomarFoto(){
-  foto = { presu: datos.presupuesto ?? null, nombre: datos.nombre || '', diezmo: JSON.stringify(datos.diezmo || null), ids: {} };
+  foto = { presu: datos.presupuesto ?? null, nombre: datos.nombre || '', diezmo: JSON.stringify(datos.diezmo || null), saldo: JSON.stringify(datos.saldo || null), ids: {} };
   for (const c of COLS) for (const x of datos[c]) foto.ids[c + ':' + x.id] = sinMod(x);
 }
 function marcarCambios(){
@@ -800,7 +818,7 @@ function marcarCambios(){
     if (foto.ids[k] !== sinMod(x)) x.mod = ahora;
   }
   for (const k of Object.keys(foto.ids)) if (!vistos.has(k)) datos.borrados[k] = ahora;
-  if ((datos.presupuesto ?? null) !== foto.presu || (datos.nombre || '') !== foto.nombre || JSON.stringify(datos.diezmo || null) !== foto.diezmo) datos.ajustesMod = ahora;
+  if ((datos.presupuesto ?? null) !== foto.presu || (datos.nombre || '') !== foto.nombre || JSON.stringify(datos.diezmo || null) !== foto.diezmo || JSON.stringify(datos.saldo || null) !== foto.saldo) datos.ajustesMod = ahora;
   tomarFoto();
 }
 function guardar(){ marcarCambios(); guardarLocal(); programarSync(); }
@@ -860,8 +878,6 @@ const enRango = (r, x) => x.fecha >= r.desde && x.fecha <= r.hasta;
 const iniQ = f => f.slice(0, 8) + (+f.slice(8) <= 15 ? '01' : '16');
 function sigQ(f){ const [y, m, d] = f.split('-').map(Number); if (d <= 15) return iso(y, m - 1, 16); const n = new Date(y, m, 1); return iso(n.getFullYear(), n.getMonth(), 1); }
 function finQ(f){ const [y, m, d] = f.split('-').map(Number); return d <= 15 ? iso(y, m - 1, 15) : iso(y, m - 1, new Date(y, m, 0).getDate()); }
-// Cuantas quincenas empiezan entre d y h (y antes de 'hasta', si se da)
-function quincenasEntre(d, h, hasta){ let n = 0; for (let q = iniQ(d) < d ? sigQ(d) : iniQ(d); q <= h && (!hasta || q < hasta); q = sigQ(q)) n++; return n; }
 function moverPeriodo(dir){
   const orden = ['q1','q2'];
   if (vista.modo === 'mes') { vista.mes += dir; }
@@ -930,63 +946,49 @@ function corteInicial(c){
   if (!ms || ms < 1.6e12 || ms > Date.now() + 864e5) return null;
   const d = new Date(ms); return ultCorteAl(c, iso(d.getFullYear(), d.getMonth(), d.getDate()));
 }
-// Pagos a tarjeta que cubren la deuda que ya traias antes de usar la app ("Saldo del ultimo corte"):
-// esas compras nunca se registraron como gastos, asi que ese pago si sale de tu dinero.
-// El resto de los pagos no se resta otra vez: esas compras ya se contaron cuando las registraste.
-// Devuelve { idDelPago: monto que cubre deuda anterior }
-function deudaAnterior(){
-  const res = {};
-  for (const c of datos.cuentas) {
-    let resta = c.tipo === 'credito' ? Number(c.inicial) || 0 : 0;
-    if (resta <= 0) continue;
-    const ci = corteInicial(c);
-    const pagos = datos.abonos.filter(a => a.cuenta === c.id && !a.bonif && (!ci || a.fecha > ci))
-      .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.creado || 0) - (b.creado || 0));
-    for (const a of pagos) {
-      if (resta <= 0) break;
-      const cubre = Math.min(resta, Number(a.monto) || 0);
-      if (cubre > 0) res[a.id] = cubre;
-      resta = Math.round((resta - cubre) * 100) / 100;
-    }
-  }
-  return res;
-}
-// De donde sale "Te queda" en un periodo (quincena o mes): lo que entro menos
-// diezmo, apartados, lo pagado en efectivo/debito, la mitad de lo comprado con tarjeta
-// en este periodo y la otra mitad de lo comprado en la quincena anterior, y la deuda de antes que pagaste
+// Tu dinero, como en tu banco: el saldo que pusiste + lo que entra - lo que sale de tu cuenta.
+// Sale: efectivo, debito y transferencia; pagos a tus tarjetas (si no salen de un apartado) y lo que mandas a tus apartados.
+// Lo que compras con tarjeta de credito sale cuando pagas la tarjeta; lo de vales y apartados no sale de tu cuenta.
 const redondo = n => Math.round(n * 100) / 100;
-function cuentaPeriodo(r, pend = []){
-  const ingresos = datos.ingresos.filter(g => enRango(r, g));
-  const todos = todosGastos(), gastos = todos.filter(g => enRango(r, g));
-  const ti = suma(ingresos), ingPend = suma(pend.filter(f => f.tipo === 'i'));
-  // Diezmo: un % de tu sueldo; lo que ya registraste como diezmo cuenta como parte de el
-  const dz = datos.diezmo, dzDesde = dz?.desde || '';
-  const base = !dz ? 0 : suma(ingresos.filter(g => g.cat === 'sueldo' && g.fecha >= dzDesde))
-    + (r.hasta >= dzDesde ? suma(pend.filter(f => f.tipo === 'i' && f.cat === 'sueldo')) : 0);
-  const yaDiezmo = suma(gastos.filter(g => /diezmo/.test(sinAcentos(catDe(g.cat).n + ' ' + (g.nota || '')))));
-  const diezmo = dz ? Math.max(0, redondo(base * dz.pct / 100) - yaDiezmo) : 0;
-  // Apartados: lo que separas cada quincena, desde la quincena en que lo diste de alta
-  const apsDet = (datos.apartados || []).map(a => ({ a,
-    monto: (Number(a.monto) || 0) * quincenasEntre(a.desde > r.desde ? a.desde : r.desde, r.hasta, a.fin) })).filter(x => x.monto > 0);
-  const aps = suma(apsDet);
-  // Efectivo, debito, transferencia (vales y apartados no salen de tu dinero libre)
-  const dinero = suma(gastos.filter(g => !esVale(g.pago) && !esCredito(g.pago) && !esApartado(g.pago)));
-  // Tarjeta de credito: mitad en la quincena de la compra y mitad en la siguiente
-  const credito = todos.filter(g => esCredito(g.pago));
-  const tdcEsta = redondo(suma(credito.filter(g => enRango(r, g))) / 2);
-  const tdcAnt = redondo(suma(credito.filter(g => { const q = sigQ(g.fecha); return q >= r.desde && q <= r.hasta; })) / 2);
-  // Deuda que ya traias en la tarjeta y pagaste en este periodo
-  const dMap = deudaAnterior();
-  const dAnt = suma(datos.abonos.filter(a => enRango(r, a) && dMap[a.id]).map(a => ({ monto: dMap[a.id] })));
-  const usado = redondo(dinero + diezmo + aps + tdcEsta + tdcAnt + dAnt);
-  return { ti, ingPend, diezmo, diezmoPct: dz?.pct || 0, aps, apsDet, dinero, tdcEsta, tdcAnt, dAnt, usado };
+const despuesDeBase = x => { const b = datos.saldo; return !b || x.fecha > b.fecha || (x.fecha === b.fecha && (x.creado || 0) >= (b.ts || 0)); };
+function movsDinero(){
+  const L = [], n = x => Number(x.monto) || 0;
+  datos.ingresos.forEach(x => L.push({ x, m: n(x), k: 'ing' }));
+  datos.gastos.forEach(x => { if (!esVale(x.pago) && !esCredito(x.pago) && !esApartado(x.pago)) L.push({ x, m: -n(x), k: 'gasto' }); });
+  datos.abonos.forEach(x => { if (!x.bonif && esCredito(x.cuenta) && !esApartado(x.desde)) L.push({ x, m: -n(x), k: 'tdc' }); });
+  datos.movAps.forEach(x => L.push({ x, m: -n(x), k: 'ap' }));
+  return L.filter(o => despuesDeBase(o.x));
 }
-// Cuanto tiene hoy un apartado: lo que capturaste + lo que le cae cada quincena (el dia de pago) - lo que pagaste con el
+const sumaM = L => redondo(L.reduce((t, o) => t + o.m, 0));
+// Lo que tienes hoy en tu cuenta
+function tienesHoy(){ const h = hoyISO(); return redondo((datos.saldo ? Number(datos.saldo.monto) : 0) + sumaM(movsDinero().filter(o => o.x.fecha <= h))); }
+function cuentaDinero(r, pend = []){
+  const b = datos.saldo;
+  if (b && b.fecha > r.hasta) return null; // antes de que pusieras tu saldo: no se sabe
+  const L = movsDinero(), baseEn = !!b && b.fecha >= r.desde;
+  const inicio = redondo((b ? Number(b.monto) : 0) + (baseEn ? 0 : sumaM(L.filter(o => o.x.fecha < r.desde))));
+  const per = L.filter(o => o.x.fecha <= r.hasta && (baseEn || o.x.fecha >= r.desde));
+  const de = k => per.filter(o => o.k === k);
+  const entro = sumaM(de('ing')), gastos = -sumaM(de('gasto')), tdc = -sumaM(de('tdc')), aps = -sumaM(de('ap'));
+  const agrupa = (lista, clave, nombre) => { const g = {}; lista.forEach(o => { const k = o.x[clave]; g[k] = (g[k] || 0) - o.m; }); return Object.entries(g).map(([k, m]) => ({ n: nombre(k), monto: redondo(m) })); };
+  const tdcDet = agrupa(de('tdc'), 'cuenta', k => ctaDe(k)?.n || 'Tarjeta');
+  const apsDet = agrupa(de('ap'), 'ap', k => apDe(k)?.n || 'Apartado');
+  // Diezmo por dar: el % de tu sueldo de este periodo menos lo que ya diste
+  const dz = datos.diezmo;
+  const sueldo = !dz ? 0 : suma(datos.ingresos.filter(g => enRango(r, g) && g.cat === 'sueldo' && g.fecha >= (dz.desde || '')))
+    + suma(pend.filter(f => f.tipo === 'i' && f.cat === 'sueldo'));
+  const dado = suma(todosGastos().filter(g => enRango(r, g) && /diezmo/.test(sinAcentos(catDe(g.cat).n + ' ' + (g.nota || '')))));
+  const diezmo = dz ? Math.max(0, redondo(sueldo * dz.pct / 100 - dado)) : 0;
+  const ingPend = suma(pend.filter(f => f.tipo === 'i'));
+  const tienes = redondo(inicio + entro - gastos - tdc - aps);
+  return { inicio, baseEn, entro, gastos, tdc, tdcDet, aps, apsDet, diezmo, dzPct: dz?.pct || 0, ingPend, tienes,
+    queda: redondo(tienes + ingPend - diezmo), limite: redondo(inicio + entro + ingPend), usado: redondo(gastos + tdc + aps + diezmo) };
+}
+// Lo que tiene hoy un apartado: lo que capturaste + lo que le mandas - lo que pagas con el
 function saldoAp(a){
-  let n = 0; const hoy = hoyISO(), base = a.baseFecha || hoy;
-  for (let q = iniQ(base); finQ(q) <= hoy; q = sigQ(q)) if (finQ(q) > base && (!a.fin || q < a.fin)) n++;
-  return redondo((Number(a.inicial) || 0) + (Number(a.monto) || 0) * n
-    - suma(datos.gastos.filter(g => g.pago === a.id && (g.creado || 0) > (a.baseTs || 0))));
+  const ts = a.baseTs || 0, desp = x => (x.creado || 0) > ts;
+  return redondo((Number(a.inicial) || 0) + suma(datos.movAps.filter(m => m.ap === a.id && desp(m)))
+    - suma(datos.gastos.filter(g => g.pago === a.id && desp(g))) - suma(datos.abonos.filter(x => x.desde === a.id && !x.bonif && desp(x))));
 }
 function estadoTdc(c){
   const k = cortesDe(c);
@@ -1300,6 +1302,7 @@ function saludoTexto(){
 const PKEY = 'gastos.pasos';
 function pasosLista(){
   return [
+    { ok: !!datos.saldo, tx: 'Pon cuánto tienes hoy en tu cuenta', ir: 'saldo' },
     { ok: datos.ingresos.length > 0 || datos.fijos.some(f => f.tipo === 'i'), tx: 'Registra tu sueldo (＋ Agregar → Ingreso)', ir: 'sueldo' },
     { ok: datos.cuentas.length > 0, tx: 'Agrega tus tarjetas de crédito y vales', ir: 'cuentas' },
     { ok: datos.fijos.some(f => f.tipo === 'g'), tx: 'Agrega tus gastos fijos (luz, agua, celular…)', ir: 'fijos' },
@@ -1326,16 +1329,16 @@ function frecuentes(){
 }
 const AYUDA = {
   gastado: ['Gastado', '<p>Todo lo que gastaste en este periodo, sin importar cómo pagaste: efectivo, débito, tarjeta de crédito o vales.</p><p>De las compras a meses solo cuenta la mensualidad.</p>'],
-  disponible: ['Disponible', '<p>Lo que te queda de lo que te entró (sueldo y otros ingresos) después de tus gastos.</p><p>Lo que pagas con <b>vales</b> no se resta, porque no sale de tu sueldo.</p><p>Lo que compras con <b>tarjeta de crédito</b> se resta mitad en la quincena de la compra y mitad en la siguiente, para que no te pese en una sola.</p><p>También se restan tu <b>diezmo</b> y tus <b>apartados</b>. Cuando <b>pagas la tarjeta</b>, no se vuelve a restar; solo lo que pagas de la <b>deuda que ya traías</b> antes de usar la app.</p>'],
-  estado: ['¿Cómo voy?', '<p>Te dice cuánto te queda para lo que falta del periodo y cuánto puedes gastar por día.</p><p>Si pusiste un <b>presupuesto</b> en Ajustes, lo calcula con él. Si no, con lo que te entró.</p><p>🟢 Vas bien<br>🟡 Ya usaste más del 80%<br>🔴 Ya te pasaste</p><p><b>¿Cómo se calcula?</b> A lo que te entró se le resta: tu <b>diezmo</b>, tus <b>apartados</b>, lo que pagas en efectivo o débito, la <b>mitad</b> de lo que compras con tarjeta (la otra mitad, la siguiente quincena) y la deuda de antes. Toca <b>¿De dónde sale?</b> debajo del número grande para ver las cuentas.</p><p>Cuando <b>pagas la tarjeta</b> no se resta otra vez: esas compras ya se contaron.</p>'],
-  fijos: ['Fijos sin cargar', '<p>Son los gastos e ingresos que se repiten cada quincena: sueldo, diezmo, renta, la recarga de vales…</p><p>Toca <b>Cargar</b> y se registran todos de una vez.</p><p>Los cambias en <b>Ajustes → Fijos</b>.</p>'],
+  disponible: ['Disponible', '<p>Lo que tienes en tu cuenta, como en tu banco, menos el diezmo que aún no das.</p><p>Lo que pagas con <b>vales</b> o con un <b>apartado</b> no sale de tu cuenta.</p><p>Lo que compras con <b>tarjeta de crédito</b> sale cuando pagas la tarjeta (de tu cuenta o del apartado que elijas).</p>'],
+  estado: ['¿Cuánto me queda?', '<p>Es tu dinero real, como en tu banco: lo que tienes en tu cuenta menos el diezmo que aún no das.</p><p>Si pusiste un <b>presupuesto</b>, en lugar de eso te dice cuánto te queda de él.</p><p>🟢 Vas bien<br>🟡 Ya usaste más del 80%<br>🔴 Ya te pasaste</p><p><b>¿Cómo se calcula?</b> Parte del saldo que pusiste de tu banco. Suma lo que te entra y resta lo que sale de tu cuenta: efectivo, débito, pagos a tus tarjetas y lo que mandas a tus apartados. Lo que compras con tarjeta de crédito se resta cuando pagas la tarjeta. Toca <b>¿De dónde sale?</b> para ver las cuentas.</p>'],
+  fijos: ['Fijos sin cargar', '<p>Son los gastos e ingresos que se repiten cada quincena: sueldo, luz, celular, la recarga de vales…</p><p>Toca <b>Cargar</b> y se registran todos de una vez.</p><p>Los cambias en <b>Ajustes → Fijos</b>.</p>'],
   rapido: ['Agregar rápido', '<p>Aquí salen los gastos que más repites (mismo monto, categoría y forma de pago).</p><p>Con <b>un toque</b> se guardan con la fecha de hoy. Si fue por error, toca <b>Deshacer</b> en el aviso que sale arriba.</p><p>Para cambiar uno ya guardado, tócalo en Movimientos.</p>'],
   tarjetas: ['Tarjetas y vales', '<p><b>Cantidad grande:</b> lo que tienes que pagar del último corte antes de la fecha límite, para no pagar intereses.</p><p><b>Siguiente:</b> lo que llevas comprado para el próximo corte. Eso todavía no lo tienes que pagar.</p><p><b>Deuda:</b> todo lo que debes en la tarjeta, contando las mensualidades que vienen.</p><p><b>Vales:</b> el saldo que te queda. Se recarga cuando cargas tus fijos.</p><p>Toca una tarjeta para ver el detalle y registrar un pago.</p>'],
   msi: ['Compras a meses', '<p>Cada mes solo cuenta como gasto la <b>mensualidad</b>, en la fecha de corte de tu tarjeta.</p><p><b>Por pagar</b> es lo que falta de la compra, y la barrita muestra cuántas mensualidades llevas.</p><p>Toca una para cambiarla.</p>'],
   cats: ['Por categoría', '<p>En qué se te fue el dinero en este periodo, de mayor a menor. La barra más larga es donde más gastaste.</p>'],
   pagos: ['Por forma de pago', '<p>Cuánto gastaste con cada forma de pago en este periodo: efectivo, débito, tus tarjetas y vales.</p>'],
   linea: ['Escribe o dicta', '<p>Escribe o dicta tu gasto como hablas y la app entiende el resto:</p><p><b>tacos 180</b><br><b>gasolina 350 efectivo</b><br><b>súper 1240 con BBVA ayer</b><br><b>refri 12000 BBVA a 12 meses</b><br><b>me pagaron 9000</b></p><p>Adivina la categoría, la forma de pago (si no la dices, usa la de siempre para esa categoría) y la fecha (hoy, ayer, antier, el lunes, el 5…). Entre más lo uses, mejor aprende de tus notas.</p><p>Antes de guardar te enseña cómo lo entendió. Si algo no cuadra, toca la vista previa para cambiarlo. Para dictar toca 🎤.</p>'],
-  aps: ['Apartados', '<p>Dinero que separas cada quincena para algo: la renta, el carro…, igual que los apartados de tu banco.</p><p>Lo que le pones cada quincena se resta de lo que te queda.</p><p>Cuando pagues algo con ese dinero, elige el <b>apartado</b> como forma de pago: sale del apartado y no se vuelve a restar.</p><p>El número de la derecha es lo que tiene hoy. Le cae lo de cada quincena el día de pago (15 y fin de mes).</p>'],
+  aps: ['Apartados', '<p>Dinero que separas para algo (renta, carro, seguro…), igual que los apartados de tu banco.</p><p>Cuando los llenas con <b>🐷 Hacer mis apartados</b>, ese dinero sale de tu cuenta.</p><p>Cuando pagas algo con un apartado (la renta, o la tarjeta con lo de Seguro y Placas), elígelo como forma de pago: sale del apartado y no de tu cuenta.</p><p>El número de la derecha es lo que tiene hoy.</p>'],
   movs: ['Movimientos', '<p>Todo lo que registraste en este periodo, del más nuevo al más viejo, por día.</p><p>Toca uno para cambiarlo o borrarlo.</p>'],
 };
 
@@ -1355,14 +1358,16 @@ function pintar(){
   const abonos = datos.abonos.filter(g => enRango(r, g));
   const tg = suma(gastos), ti = suma(ingresos);
   const pend = pendientes();
-  const cp = cuentaPeriodo(r, pend); // diezmo, apartados, efectivo, mitad de tarjetas y deuda de antes
+  const presuQ = datos.presupuesto ? datos.presupuesto * (vista.modo === 'mes' ? 2 : 1) : null;
+  const cd = presuQ ? null : cuentaDinero(r, pend); // tu dinero, como en tu banco
   $('total').textContent = fmt(tg);
 
   const hayIng = ti > 0 || datos.fijos.some(f => f.tipo === 'i');
   $('kpis').hidden = !hayIng;
   $('kIng').textContent = fmt(ti);
-  $('kDisp').textContent = fmt(redondo(ti - cp.usado));
-  $('kDisp').classList.toggle('neg', ti - cp.usado < 0);
+  const disp = cd ? cd.queda : redondo(ti - tg);
+  $('kDisp').textContent = fmt(disp);
+  $('kDisp').classList.toggle('neg', disp < 0);
 
   // Mensaje claro: como vas y cuanto te queda
   $('saludo').textContent = saludoTexto();
@@ -1371,11 +1376,11 @@ function pintar(){
   const hoyHay = [datos.gastos, datos.ingresos].some(l => l.some(x => x.fecha === hoyISO()));
   $('linea').placeholder = hoyHay ? '¿Algo más? Ej: gasolina 350' : '¿Qué gastaste hoy? Ej: tacos 180';
   const hoyS = hoyISO();
-  const presu = datos.presupuesto ? datos.presupuesto * (vista.modo === 'mes' ? 2 : 1) : null;
+  const presu = presuQ;
   const ingPend = suma(pend.filter(f => f.tipo === 'i'));
-  const limite = presu || (ti + ingPend);
-  const usado = presu ? tg : cp.usado;
-  const resta = redondo(limite - usado);
+  const limite = presu || (cd && cd.limite > 0 ? cd.limite : 0);
+  const usado = presu ? tg : (cd ? cd.usado : 0);
+  const resta = presu ? redondo(limite - usado) : (cd ? cd.queda : 0);
   const momento = hoyS < r.desde ? 'futuro' : hoyS > r.hasta ? 'pasado' : 'actual';
   const dias = diasEntre(hoyS, r.hasta) + 1;
   let color = '', txt;
@@ -1408,10 +1413,11 @@ function pintar(){
     : 'Llevas gastado') + ` · ${conLimite ? (dias === 1 ? 'último día' : `faltan ${dias} días`) : corto}`;
   $('hBig').textContent = fmt(conLimite ? Math.abs(resta) : tg);
   $('hBig').classList.toggle('neg', conLimite && resta < 0);
-  $('hMini').classList.toggle('vercalc', !presu && (ti > 0 || cp.usado > 0));
-  // Sin presupuesto, "Gastado" no se resta tal cual (apartados, mitad de tarjeta…): las cuentas estan en ¿De donde sale?
-  $('hMini').innerHTML = [conLimite && presu ? `Gastado <b>${fmt(tg)}</b>` : '', ti ? `Entró <b>${fmt(ti)}</b>` : '', presu ? `Presupuesto <b>${fmt(presu)}</b>` : ''].filter(Boolean).map(x => `<span class="nw">${x}</span>`).join(' · ')
-    + (!presu && (ti > 0 || cp.usado > 0) ? ' <span class="nw cuentas">¿De dónde sale? ›</span>' : '');
+  const verCalc = !!cd && (cd.limite > 0 || cd.usado > 0);
+  $('hMini').classList.toggle('vercalc', verCalc);
+  // Sin presupuesto: lo que entro y las cuentas en ¿De donde sale?
+  $('hMini').innerHTML = [conLimite && presu ? `Gastado <b>${fmt(tg)}</b>` : '', presu && ti ? `Entró <b>${fmt(ti)}</b>` : '', cd && cd.entro ? `Entró <b>${fmt(cd.entro)}</b>` : '', presu ? `Presupuesto <b>${fmt(presu)}</b>` : ''].filter(Boolean).map(x => `<span class="nw">${x}</span>`).join(' · ')
+    + (verCalc ? ' <span class="nw cuentas">¿De dónde sale? ›</span>' : '');
   $('sem').className = 'sem ' + color;
   $('estadoTxt').innerHTML = txt;
   const verBarra = limite > 0 && momento !== 'futuro';
@@ -1432,8 +1438,11 @@ function pintar(){
   // Avisos: tarjetas por vencer o vencidas
   const avisos = datos.cuentas.filter(c => c.tipo === 'credito' && !c.oculta).map(c => ({ c, t: estadoTdc(c) }))
     .filter(x => x.t.porPagar > 0 && diasEntre(hoyS, x.t.lim) <= 5);
-  $('secAvisos').hidden = !avisos.length;
-  $('avisos').innerHTML = avisos.map(({ c, t }) => {
+  const apsAct = datos.apartados.filter(a => !a.oculta && a.monto > 0);
+  const tocaApartar = apsAct.length && +hoyS.slice(8) <= 5 && !datos.movAps.some(x => x.fecha >= hoyS.slice(0, 8) + '01');
+  $('secAvisos').hidden = !avisos.length && !tocaApartar;
+  $('avisos').innerHTML = (tocaApartar ? `<button class="pend aviso" data-apartar="1"><div class="t"><b>🐷 Haz tus apartados</b>${fmt(suma(apsAct))} para ${escapar(apsAct.length > 2 ? apsAct.slice(0, 2).map(a => a.n).join(', ') + '…' : apsAct.map(a => a.n).join(' y '))}</div><span class="ir">›</span></button>` : '')
+    + avisos.map(({ c, t }) => {
     const d = diasEntre(hoyS, t.lim), mal = d < 0, n = escapar(c.n);
     const tit = mal ? `⚠️ Se pasó la fecha de pago de ${n}` : `💳 Paga ${n} ${d === 0 ? 'hoy' : d === 1 ? 'a más tardar mañana' : `antes del ${fechaCorta(t.lim)}`}`;
     const det = `${fmt(t.porPagar)} por pagar` + (mal ? ` · venció el ${fechaCorta(t.lim)}` : d > 1 ? ` · faltan ${d} días` : '');
@@ -1451,7 +1460,7 @@ function pintar(){
   }).join('');
 
   // Ultimos movimientos (Inicio)
-  const recientes = datos.gastos.map(g => ({...g, t:'g'})).concat(datos.ingresos.map(g => ({...g, t:'i'})), datos.abonos.map(g => ({...g, t:'a'})))
+  const recientes = datos.gastos.map(g => ({...g, t:'g'})).concat(datos.ingresos.map(g => ({...g, t:'i'})), datos.abonos.map(g => ({...g, t:'a'})), datos.movAps.map(g => ({...g, t:'p'})))
     .filter(x => x.fecha <= hoyS).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado || 0) - (a.creado || 0)).slice(0, 3);
   $('ultimos').innerHTML = recientes.length ? movsHTML(recientes, true, 0, true) : `<div class="vacio">Aquí verás lo último que registres.</div>`;
 
@@ -1508,8 +1517,9 @@ function pintar(){
   $('secMsi').hidden = !activas.length;
   const apsV = datos.apartados.filter(a => !a.oculta);
   $('aps').innerHTML = apsV.length ? apsV.map(a => `<button class="item" data-ap="${escapar(a.id)}"><span class="e">${escapar(a.e)}</span>
-      <span class="t"><b>${escapar(a.n)}</b><span>${fmt(a.monto)} cada quincena</span></span><span class="m">${fmt(saldoAp(a))}</span></button>`).join('')
-    : `<div class="vacio" style="padding:10px">Separa dinero cada quincena para la renta, el carro…</div>`;
+      <span class="t"><b>${escapar(a.n)}</b><span>Le pones ${fmt(a.monto)}</span></span><span class="m">${fmt(saldoAp(a))}</span></button>`).join('')
+    : `<div class="vacio" style="padding:10px">Separa dinero para la renta, el carro, el seguro…</div>`;
+  $('hacerAps').hidden = !apsV.length;
   $('msis').innerHTML = activas.map(x => {
     const c = catDe(x.m.cat), t = ctaDe(x.m.cuenta), sig = x.ms.find(s => s.fecha > hoyS);
     return `<div class="mov" data-id="${escapar(x.ms[0].id)}" data-t="g"><span class="e">${escapar(c.e)}</span>
@@ -1540,7 +1550,7 @@ function pintar(){
     + (sinForma ? `<div style="grid-column:1/-1"><small>Sin forma de pago (registros anteriores)</small><b>${fmt(sinForma)}</b></div>` : '');
 
   // Movimientos
-  const movs = gastos.map(g => ({...g, t:'g'})).concat(ingresos.map(g => ({...g, t:'i'})), abonos.map(g => ({...g, t:'a'})));
+  const movs = gastos.map(g => ({...g, t:'g'})).concat(ingresos.map(g => ({...g, t:'i'})), abonos.map(g => ({...g, t:'a'})), datos.movAps.filter(x => enRango(r, x)).map(g => ({...g, t:'p'})));
   const cortarMovs = movs.length > VER_MOVS + 2;
   const htmlMovs = movsHTML(movs, true, cortarMovs && !verTodo.movs ? VER_MOVS : 0);
   $('movs').innerHTML = htmlMovs
@@ -1550,6 +1560,12 @@ function pintar(){
 
 function movHTML(g){
   let e, n, cls = '', signo = '';
+  if (g.t === 'p') { // dinero que mandaste a un apartado
+    const a = apDe(g.ap) || { e: '🐷', n: 'Apartado' };
+    return `<div class="mov" data-id="${escapar(g.id)}" data-t="p"><span class="e">${escapar(a.e)}</span>
+      <div class="t"><b>${g.monto >= 0 ? 'A tu apartado' : 'De tu apartado'} ${escapar(a.n)}</b><span>${g.monto >= 0 ? 'Sale de tu cuenta' : 'Regresa a tu cuenta'}</span></div>
+      <span class="m">${g.monto >= 0 ? '' : '+'}${fmt(Math.abs(g.monto))}</span></div>`;
+  }
   if (g.t === 'a') {
     const c = ctaDe(g.cuenta) || {e:'💳', n:'Tarjeta', tipo:'credito'};
     e = c.e; n = c.tipo === 'vales' ? `Recarga ${c.n}` : g.bonif ? `Bonificación ${c.n}` : `Pago a ${c.n}`;
@@ -1560,12 +1576,7 @@ function movHTML(g){
     if (g.t === 'i') { cls = ' ing'; signo = '+'; }
   }
   const p = g.t !== 'a' ? pagoDe(g.pago) : null;
-  let porque = '';
-  if (g.t === 'a' && !g.bonif && (ctaDe(g.cuenta) || {}).tipo === 'credito') {
-    const cubre = deudaAnterior()[g.id] || 0;
-    porque = !cubre ? 'Ya estaba en tus gastos'
-      : cubre < g.monto - 0.005 ? `${fmt(cubre)} de deuda de antes` : 'Deuda de antes · se resta';
-  }
+  const porque = g.t === 'a' && g.desde && apDe(g.desde) ? `Desde Apartado ${apDe(g.desde).n}` : '';
   const detalle = [g.nota && g.nota !== n ? g.nota : '', p ? p.n : '', porque].filter(Boolean).join(' · ');
   return `<div class="mov" data-id="${escapar(g.id)}" data-t="${g.t}"><span class="e">${escapar(e)}</span>
     <div class="t"><b>${escapar(n)}</b>${detalle ? `<span>${escapar(detalle)}</span>` : ''}</div>
@@ -1596,6 +1607,7 @@ function abrirDesdeLista(e){
   const m = e.target.closest('.mov'); if (!m) return;
   if (m.dataset.id.startsWith('m:')) { const ms = datos.msi.find(x => x.id === m.dataset.id.split(':')[1]); if (ms) abrirMsi(ms); return; }
   if (m.dataset.t === 'a') { const a = datos.abonos.find(x => x.id === m.dataset.id); if (a) abrirAbono(ctaDe(a.cuenta), a); return; }
+  if (m.dataset.t === 'p') { const x = datos.movAps.find(y => y.id === m.dataset.id); if (x) quitarMovAp(x); return; }
   const lista = m.dataset.t === 'i' ? datos.ingresos : datos.gastos;
   const g = lista.find(x => x.id === m.dataset.id);
   if (g) abrirMov(g, m.dataset.t);
@@ -1787,6 +1799,7 @@ function abrirAbono(c, a){
   }
   $('aQue').textContent = a ? (vale ? 'Editar recarga' : 'Editar movimiento') : (vale ? 'Registrar una recarga' : 'Registrar un movimiento');
   aEd.bonif = !vale && !!a?.bonif;
+  aEd.desde = a?.desde && apDe(a.desde) ? a.desde : '';
   $('aTipo').hidden = vale; pintarTipoAbono();
   let sugerido = a ? a.monto : vale ? (c.recarga || '') : (estadoTdc(c).porPagar || '');
   $('aMonto').value = sugerido || '';
@@ -1798,12 +1811,19 @@ function abrirAbono(c, a){
   abrir('hojaAbono');
 }
 $('aMonto').oninput = () => { $('aGuardar').disabled = !numero($('aMonto').value); };
+function pintarDesde(){
+  const apsV = datos.apartados.filter(a => !a.oculta || a.id === aEd.desde);
+  $('aDesdeWrap').hidden = aEd.cuenta.tipo === 'vales' || aEd.bonif || !apsV.length;
+  $('aDesde').innerHTML = chipsHTML([{ id: '', e: '🏦', n: 'Mi cuenta' }].concat(apsV.map(a => ({ id: a.id, e: a.e, n: 'Apartado ' + a.n }))), aEd.desde, 'desde');
+}
+$('aDesde').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; aEd.desde = b.dataset.desde; pintarDesde(); };
 function pintarTipoAbono(){
+  pintarDesde();
   if (aEd.cuenta.tipo === 'vales') return;
   $('aTipo').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.t === 'bonif') === aEd.bonif));
   $('aAyuda').textContent = aEd.bonif
     ? 'Dinero que el banco te regresa a la tarjeta (bonificación, devolución o cashback). Baja lo que debes en el corte donde aparece, con la fecha del estado de cuenta.'
-    : 'Lo que pagas a la tarjeta. Baja tu deuda y cubre el corte anterior. No cuenta como gasto nuevo: las compras ya se contaron cuando las registraste.';
+    : 'Lo que pagas a la tarjeta. Baja tu deuda y sale de tu cuenta, o del apartado que elijas.';
 }
 $('aTipo').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1813,8 +1833,9 @@ $('aTipo').onclick = e => {
 $('aGuardar').onclick = () => {
   const rec = { monto: numero($('aMonto').value), fecha: $('aFecha').value || hoyISO(), nota: $('aNota').value.trim(), cuenta: aEd.cuenta.id };
   const previo = aEd.id && datos.abonos.find(x => x.id === aEd.id);
-  if (previo) { Object.assign(previo, rec); if (aEd.bonif) previo.bonif = true; else delete previo.bonif; }
-  else datos.abonos.push({ id: nuevoId(), creado: Date.now(), ...rec, ...(aEd.bonif ? { bonif: true } : {}) });
+  const desde = !aEd.bonif && aEd.cuenta.tipo !== 'vales' && aEd.desde ? { desde: aEd.desde } : {};
+  if (previo) { Object.assign(previo, rec, desde); if (aEd.bonif) previo.bonif = true; else delete previo.bonif; if (!desde.desde) delete previo.desde; }
+  else datos.abonos.push({ id: nuevoId(), creado: Date.now(), ...rec, ...desde, ...(aEd.bonif ? { bonif: true } : {}) });
   guardar(); cerrar(); pintar(); toast(aEd.cuenta.tipo === 'vales' ? 'Recarga guardada 🎫' : aEd.bonif ? 'Bonificación guardada 🎁' : 'Pago guardado 💳');
 };
 $('aBorrar').onclick = () => {
@@ -1900,7 +1921,7 @@ function pintarAjustes(){
   }).join('') : `<div class="vacio" style="padding:10px">Aún no tienes fijos</div>`;
   const apsV = datos.apartados.filter(a => !a.oculta);
   $('listaAps').innerHTML = apsV.length ? apsV.map(a => `<button class="item" data-ap="${escapar(a.id)}"><span class="e">${escapar(a.e)}</span>
-      <span class="t"><b>${escapar(a.n)}</b><span>${fmt(a.monto)} cada quincena · tiene ${fmt(saldoAp(a))}</span></span><span class="m">›</span></button>`).join('')
+      <span class="t"><b>${escapar(a.n)}</b><span>Le pones ${fmt(a.monto)} · tiene ${fmt(saldoAp(a))}</span></span><span class="m">›</span></button>`).join('')
     : `<div class="vacio" style="padding:10px">Aún no tienes apartados</div>`;
   const cats = datos.cats.filter(c => !c.oculta);
   $('listaCats').innerHTML = cats.map(c => `<button class="chip" data-c="${escapar(c.id)}"><span class="e">${escapar(c.e)}</span>${escapar(c.n)}</button>`).join('');
@@ -1908,15 +1929,16 @@ function pintarAjustes(){
   const nombres = l => l.length > 3 ? l.slice(0, 3).join(', ') + '…' : l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l.at(-1) : l.join('');
   $('rCtas').textContent = ctas.length ? nombres(ctas.map(c => c.n)) : 'Agrega tus tarjetas de crédito y vales';
   $('rFijos').textContent = datos.fijos.length ? `${datos.fijos.length} · ${nombres(datos.fijos.map(f => f.nombre || (f.tipo === 'i' ? ingDe(f.cat) : catDe(f.cat)).n))}` : 'Sueldo, luz, agua…';
-  $('rAps').textContent = [datos.diezmo ? `Diezmo ${datos.diezmo.pct}%` : 'Sin diezmo', apsV.length ? nombres(apsV.map(a => a.n)) : 'Renta, carro…'].join(' · ');
+  $('rAps').textContent = [datos.saldo ? `Tienes ${fmt(tienesHoy())}` : 'Pon tu saldo', datos.diezmo ? `diezmo ${datos.diezmo.pct}%` : '', apsV.length ? nombres(apsV.map(a => a.n)) : ''].filter(Boolean).join(' · ');
   $('rCats').textContent = `${cats.length} categorías · ${nombres(cats.map(c => c.n))}`;
 }
 // Solo guarda el presupuesto si lo cambiaste en la pantalla (evita borrar el que llegó por sincronización)
-let presuMostrado = '', nombreMostrado = '', dzMostrado = '';
+let presuMostrado = '', nombreMostrado = '', dzMostrado = '', ctaMostrado = '';
 function mostrarPresu(){
   presuMostrado = datos.presupuesto ? String(datos.presupuesto) : ''; $('presu').value = presuMostrado;
   nombreMostrado = datos.nombre || ''; $('nombre').value = nombreMostrado;
   dzMostrado = datos.diezmo ? String(datos.diezmo.pct) : ''; $('apDiezmo').value = dzMostrado;
+  ctaMostrado = datos.saldo ? String(tienesHoy()) : ''; $('apCuenta').value = ctaMostrado;
 }
 function guardarPresu(){ // solo guarda lo que cambiaste aqui (no pisa lo que llego de otro dispositivo)
   let cambio = false;
@@ -1925,6 +1947,10 @@ function guardarPresu(){ // solo guarda lo que cambiaste aqui (no pisa lo que ll
   if ($('apDiezmo').value.trim() !== dzMostrado) {
     const pct = Math.min(100, numero($('apDiezmo').value));
     datos.diezmo = pct > 0 ? { pct, desde: datos.diezmo?.desde || iniQ(hoyISO()) } : null; cambio = true;
+  }
+  if ($('apCuenta').value.trim() !== ctaMostrado) { // tu saldo de hoy: desde aqui se cuenta lo que entra y sale
+    const v = $('apCuenta').value.trim();
+    datos.saldo = v === '' ? null : { monto: Number(v.replace(/[$,\s]/g, '')) || 0, fecha: hoyISO(), ts: Date.now() }; cambio = true;
   }
   if (!cambio) return;
   mostrarPresu(); guardar();
@@ -2021,7 +2047,7 @@ $('ctaLista').onclick = e => {
 $('ctaCerrar').onclick = () => { cerrar(); pintar(); };
 $('ctaMov').onclick = () => abrirAbono(ctaDe(ctaAbierta), null);
 $('ctaEdit').onclick = () => abrirCuenta(ctaDe(ctaAbierta));
-const AJ_TIT = { menu: 'Ajustes', aps: 'Apartados y diezmo', ctas: 'Tarjetas y vales', fijos: 'Fijos', cats: 'Categorías', sinc: 'Sincronizar', datos: 'Respaldo y Excel' };
+const AJ_TIT = { menu: 'Ajustes', aps: 'Tu cuenta y apartados', ctas: 'Tarjetas y vales', fijos: 'Fijos', cats: 'Categorías', sinc: 'Sincronizar', datos: 'Respaldo y Excel' };
 let ajPag = 'menu';
 function irAj(pag){
   guardarPresu(); pintarAjustes(); // guarda nombre, presupuesto y diezmo al cambiar de pagina
@@ -2107,6 +2133,33 @@ function abrirAp(a, desde){
   $('apBorrar').hidden = !a;
   pintarAp(); abrir('hojaAp');
 }
+// Hacer mis apartados: manda a cada apartado lo de siempre (sale de tu cuenta)
+function abrirApartar(){
+  const apsV = datos.apartados.filter(a => !a.oculta);
+  $('apartarLista').innerHTML = apsV.map(a => `<div class="item"><span class="e">${escapar(a.e)}</span>
+    <span class="t"><b>${escapar(a.n)}</b><span>Tiene ${fmt(saldoAp(a))}</span></span>
+    <input data-apm="${escapar(a.id)}" inputmode="decimal" value="${a.monto || ''}" aria-label="Monto para ${escapar(a.n)}"></div>`).join('');
+  totalApartar(); abrir('hojaApartar');
+}
+function totalApartar(){
+  const t = [...document.querySelectorAll('#apartarLista [data-apm]')].reduce((s, i) => s + numero(i.value), 0);
+  $('apartarOk').textContent = t ? `Apartar ${fmt(t)}` : 'Apartar'; $('apartarOk').disabled = !t;
+}
+$('apartarLista').oninput = totalApartar;
+$('hacerAps').onclick = abrirApartar;
+$('apartarCancelar').onclick = () => { cerrar(); pintar(); };
+$('apartarOk').onclick = () => {
+  const hoy = hoyISO(), ahora = Date.now(); let i = 0;
+  document.querySelectorAll('#apartarLista [data-apm]').forEach(inp => {
+    const m = numero(inp.value); if (m > 0) datos.movAps.push({ id: nuevoId(), creado: ahora + i++, ap: inp.dataset.apm, monto: m, fecha: hoy });
+  });
+  guardar(); cerrar(); pintar(); toast('Apartados hechos 🐷');
+};
+function quitarMovAp(x){
+  const a = apDe(x.ap);
+  if (!confirm(`¿Quitar los ${fmt(Math.abs(x.monto))} que mandaste a ${a ? a.n : 'tu apartado'}? Regresan a tu cuenta.`)) return;
+  datos.movAps = datos.movAps.filter(y => y.id !== x.id); guardar(); pintar(); toast('Listo, lo quité');
+}
 const volverDeAp = () => { if (apDesde === 'tarjetas') { cerrar(); pintar(); } else volverAjustes(); };
 $('nuevoAp').onclick = () => abrirAp(null, 'ajustes');
 $('nuevoAp2').onclick = () => abrirAp(null, 'tarjetas');
@@ -2114,14 +2167,14 @@ $('listaAps').onclick = e => { const b = e.target.closest('[data-ap]'); if (b) a
 $('aps').onclick = e => { const b = e.target.closest('[data-ap]'); if (b) abrirAp(apDe(b.dataset.ap), 'tarjetas'); };
 $('apEmojis').onclick = e => { const b = e.target.closest('button'); if (!b) return; apEd.e = b.dataset.e; pintarAp(); };
 ['apNombre','apMonto'].forEach(id => $(id).oninput = validarAp);
-$('apDiezmo').onchange = () => { guardarPresu(); pintarAjustes(); pintar(); };
+$('apDiezmo').onchange = $('apCuenta').onchange = () => { guardarPresu(); mostrarPresu(); pintarAjustes(); pintar(); };
 $('apGuardar').onclick = () => {
   const hoy = hoyISO(), prev = apEd.id ? apDe(apEd.id) : null;
   const saldo = numero($('apSaldo').value) || 0;
   const a = { ...(prev || {}), id: apEd.id || 'a' + nuevoId(), e: apEd.e, n: $('apNombre').value.trim(), monto: numero($('apMonto').value) };
   if (!prev) { a.desde = iniQ(hoy); a.creado = Date.now(); }
   // El saldo capturado es "lo que tiene hoy": a partir de aqui se le suma cada quincena y se le resta lo que pagues con el
-  if (!prev || saldo !== saldoAp(prev) || a.monto !== prev.monto) { a.inicial = saldo; a.baseFecha = hoy; a.baseTs = Date.now(); }
+  if (!prev || saldo !== saldoAp(prev)) { a.inicial = saldo; a.baseFecha = hoy; a.baseTs = Date.now(); }
   const i = datos.apartados.findIndex(x => x.id === a.id);
   if (i >= 0) datos.apartados[i] = a; else datos.apartados.push(a);
   guardar(); volverDeAp(); toast('Apartado guardado 🐷');
@@ -2129,7 +2182,7 @@ $('apGuardar').onclick = () => {
 $('apBorrar').onclick = () => {
   const a = apDe(apEd.id); if (!a) return;
   const usado = datos.gastos.some(g => g.pago === a.id), hoy = hoyISO();
-  if (!confirm('¿Eliminar este apartado? Desde la próxima quincena ya no se resta de lo que te queda. Lo que ya pagaste con él se queda en tus movimientos.')) return;
+  if (!confirm('¿Eliminar este apartado? Lo que ya pagaste o mandaste a él se queda en tus movimientos.')) return;
   if (!usado && a.desde === iniQ(hoy)) datos.apartados = datos.apartados.filter(x => x.id !== a.id);
   else { a.oculta = true; a.fin = sigQ(hoy); }
   guardar(); volverDeAp(); toast('Apartado eliminado');
@@ -2265,6 +2318,7 @@ function fusionar(a, b){
   out.nombre = gana.nombre || '';
   // Con la misma fecha de ajustes, una version vieja de la app pudo haber perdido el diezmo: se conserva el que exista
   out.diezmo = (a.ajustesMod || 0) === (b.ajustesMod || 0) ? (a.diezmo || b.diezmo || null) : (gana.diezmo || null);
+  out.saldo = (a.ajustesMod || 0) === (b.ajustesMod || 0) ? (a.saldo || b.saldo || null) : (gana.saldo || null);
   out.ajustesMod = Math.max(a.ajustesMod || 0, b.ajustesMod || 0);
   out.ultPago = a.ultPago;
   if (!out.cats.length) out.cats = CATS_BASE.map(c => ({...c}));
@@ -2274,7 +2328,7 @@ function canon(d){
   const o = {};
   for (const c of COLS) o[c] = (d[c] || []).slice().sort((x, y) => String(x.id).localeCompare(String(y.id)));
   o.borrados = Object.keys(d.borrados || {}).sort().map(k => [k, d.borrados[k]]);
-  o.presupuesto = d.presupuesto ?? null; o.nombre = d.nombre || ''; o.diezmo = d.diezmo || null; o.ajustesMod = d.ajustesMod || 0;
+  o.presupuesto = d.presupuesto ?? null; o.nombre = d.nombre || ''; o.diezmo = d.diezmo || null; o.saldo = d.saldo || null; o.ajustesMod = d.ajustesMod || 0;
   return JSON.stringify(o);
 }
 const b64enc = s => { const by = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < by.length; i += 8192) bin += String.fromCharCode(...by.subarray(i, i + 8192)); return btoa(bin); };
@@ -2315,7 +2369,7 @@ async function sincronizar(){
       const remotoN = remoto.data ? normalizar(remoto.data) : null;
       const unido = remotoN ? fusionar(datos, remotoN) : datos;
       if (canon(unido) !== canon(datos)) {
-        const presuSinTocar = $('presu').value.trim() === presuMostrado && $('apDiezmo').value.trim() === dzMostrado;
+        const presuSinTocar = $('presu').value.trim() === presuMostrado && $('apDiezmo').value.trim() === dzMostrado && $('apCuenta').value.trim() === ctaMostrado;
         datos = unido; guardarLocal(); tomarFoto(); pintar();
         if (presuSinTocar) mostrarPresu();
         if ($('hojaAjustes').classList.contains('on')) pintarAjustes();
@@ -2423,21 +2477,27 @@ document.addEventListener('click', e => {
 $('ayOk').onclick = () => { cerrar(); pintar(); };
 // "¿De donde sale?": las cuentas del numero grande
 function abrirCalc(){
-  const r = rango(), cp = cuentaPeriodo(r, pendientes());
+  const r = rango(), cd = cuentaDinero(r, pendientes()); if (!cd) return;
   const fila = (t, m, sub, cls = '') => `<div class="cl ${cls}"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span><b>${m}</b></div>`;
-  const menos = n => '−' + fmt(n);
-  let h = '<div class="calc">' + fila('Entró', fmt(cp.ti), cp.ti ? '' : 'Aún no registras ingresos');
-  if (cp.ingPend) h += fila('Ingreso fijo por cargar', '+' + fmt(cp.ingPend));
-  if (cp.diezmo) h += fila(`Diezmo ${cp.diezmoPct}%`, menos(cp.diezmo), 'De tu sueldo');
-  if (cp.aps) h += fila('Apartados', menos(cp.aps), cp.apsDet.map(x => `${escapar(x.a.n)} ${fmt(x.monto)}`).join(' · '));
-  if (cp.dinero) h += fila('Efectivo, débito y transferencia', menos(cp.dinero));
-  if (cp.tdcEsta || cp.tdcAnt) h += fila('Tarjetas de crédito', menos(redondo(cp.tdcEsta + cp.tdcAnt)),
-    `Mitad de lo que compraste ahora ${fmt(cp.tdcEsta)}` + (cp.tdcAnt ? ` · otra mitad de lo de antes ${fmt(cp.tdcAnt)}` : ''));
-  if (cp.dAnt) h += fila('Deuda de antes', menos(cp.dAnt), 'Lo que ya debías cuando diste de alta la tarjeta');
-  const resta = redondo(cp.ti + cp.ingPend - cp.usado);
-  h += fila(resta >= 0 ? 'Te queda' : 'Te pasaste por', fmt(Math.abs(resta)), '', 't' + (resta < 0 ? ' neg' : '')) + '</div>';
-  if (cp.tdcEsta && vista.modo !== 'mes') h += `<p>La otra mitad de lo que compraste con tarjeta (<b>${fmt(cp.tdcEsta)}</b>) se resta la próxima quincena.</p>`;
-  if (!datos.diezmo || !datos.apartados.some(a => !a.oculta)) h += `<p class="nota">El diezmo y los apartados los configuras en <b>Ajustes → Apartados y diezmo</b>.</p>`;
+  const menos = n => '−' + fmt(n), det = l => l.map(x => `${escapar(x.n)} ${fmt(x.monto)}`).join(' · ');
+  let h = '<div class="calc">' + fila(cd.baseEn ? `Tenías el ${fechaCorta(datos.saldo.fecha)}` : 'Traías de antes', fmt(cd.inicio),
+    cd.baseEn ? 'Lo que pusiste que tenías en tu banco' : '');
+  if (cd.entro) h += fila('Entró', '+' + fmt(cd.entro));
+  if (cd.ingPend) h += fila('Ingreso fijo por cargar', '+' + fmt(cd.ingPend));
+  if (cd.gastos) h += fila('Efectivo, débito y transferencia', menos(cd.gastos));
+  if (cd.tdc) h += fila('Pagos a tus tarjetas', menos(cd.tdc), det(cd.tdcDet));
+  if (cd.aps > 0) h += fila('A tus apartados', menos(cd.aps), det(cd.apsDet));
+  if (cd.aps < 0) h += fila('Sacaste de tus apartados', '+' + fmt(-cd.aps), det(cd.apsDet.map(x => ({ n: x.n, monto: -x.monto }))));
+  if (cd.diezmo) h += fila(`Diezmo por dar (${cd.dzPct}%)`, menos(cd.diezmo), 'Cuando lo des, regístralo como "diezmo"');
+  h += fila(cd.queda >= 0 ? 'Te queda' : 'Te pasaste por', fmt(Math.abs(cd.queda)), '', 't' + (cd.queda < 0 ? ' neg' : '')) + '</div>';
+  // Lo que llevas en tus tarjetas: no sale de tu cuenta hasta que pagas
+  const prox = datos.cuentas.filter(c => c.tipo === 'credito' && !c.oculta).map(c => {
+    const t = estadoTdc(c);
+    return t.porPagar > 0 ? `${escapar(c.n)} <b>${fmt(t.porPagar)}</b> antes del ${fechaCorta(t.lim)}`
+      : Math.min(t.enCurso, t.saldo) > 0 ? `${escapar(c.n)} <b>${fmt(Math.min(t.enCurso, t.saldo))}</b> en el corte del ${fechaCorta(t.sig)}` : '';
+  }).filter(Boolean);
+  if (prox.length) h += `<p>💳 <b>En tus tarjetas</b> (se resta cuando las pagues): ${prox.join(' · ')}</p>`;
+  if (!datos.saldo) h += `<p class="nota">Para que cuadre con tu banco, pon cuánto tienes hoy en <b>Ajustes → Tu cuenta y apartados</b>.</p>`;
   $('ayTitulo').textContent = '¿De dónde sale?'; $('ayTexto').innerHTML = h; abrir('hojaAyuda');
 }
 $('hMini').onclick = () => { if ($('hMini').classList.contains('vercalc')) abrirCalc(); };
@@ -2453,7 +2513,10 @@ $('rapido').onclick = e => {
   });
 };
 // Avisos de tarjeta
-$('avisos').onclick = e => { const b = e.target.closest('[data-abono]'); if (b) abrirAbono(ctaDe(b.dataset.abono), null); };
+$('avisos').onclick = e => {
+  if (e.target.closest('[data-apartar]')) { abrirApartar(); return; }
+  const b = e.target.closest('[data-abono]'); if (b) abrirAbono(ctaDe(b.dataset.abono), null);
+};
 // Primeros pasos
 $('pasosOcultar').onclick = () => { try { localStorage.setItem(PKEY, 'oculto'); } catch(e){} pintar(); toast('Listo. Los puedes ver de nuevo en Ajustes'); };
 $('pasos').onclick = e => {
@@ -2461,6 +2524,7 @@ $('pasos').onclick = e => {
   if (b.dataset.ir === 'sueldo') { abrirMov(null); edit.t = 'i'; edit.cat = null; pintarHoja(); return; }
   $('btnAjustes').click();
   if (b.dataset.ir === 'presu') $('presu').focus({ preventScroll: true });
+  else if (b.dataset.ir === 'saldo') { irAj('aps'); $('apCuenta').focus({ preventScroll: true }); }
   else irAj(b.dataset.ir === 'cuentas' ? 'ctas' : 'fijos');
 };
 $('verPasos').onclick = () => {
