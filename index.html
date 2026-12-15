@@ -1405,7 +1405,8 @@ function pintar(){
   $('hBig').textContent = fmt(conLimite ? Math.abs(resta) : tg);
   $('hBig').classList.toggle('neg', conLimite && resta < 0);
   $('hMini').classList.toggle('vercalc', !presu && (ti > 0 || cp.usado > 0));
-  $('hMini').innerHTML = [conLimite ? `Gastado <b>${fmt(tg)}</b>` : '', ti ? `Entró <b>${fmt(ti)}</b>` : '', presu ? `Presupuesto <b>${fmt(presu)}</b>` : ''].filter(Boolean).map(x => `<span class="nw">${x}</span>`).join(' · ')
+  // Sin presupuesto, "Gastado" no se resta tal cual (apartados, mitad de tarjeta…): las cuentas estan en ¿De donde sale?
+  $('hMini').innerHTML = [conLimite && presu ? `Gastado <b>${fmt(tg)}</b>` : '', ti ? `Entró <b>${fmt(ti)}</b>` : '', presu ? `Presupuesto <b>${fmt(presu)}</b>` : ''].filter(Boolean).map(x => `<span class="nw">${x}</span>`).join(' · ')
     + (!presu && (ti > 0 || cp.usado > 0) ? ' <span class="nw cuentas">¿De dónde sale? ›</span>' : '');
   $('sem').className = 'sem ' + color;
   $('estadoTxt').innerHTML = txt;
