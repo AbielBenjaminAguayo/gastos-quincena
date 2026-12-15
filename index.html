@@ -2259,7 +2259,8 @@ function fusionar(a, b){
   const gana = (b.ajustesMod || 0) > (a.ajustesMod || 0) ? b : a;
   out.presupuesto = gana.presupuesto ?? null;
   out.nombre = gana.nombre || '';
-  out.diezmo = gana.diezmo || null;
+  // Con la misma fecha de ajustes, una version vieja de la app pudo haber perdido el diezmo: se conserva el que exista
+  out.diezmo = (a.ajustesMod || 0) === (b.ajustesMod || 0) ? (a.diezmo || b.diezmo || null) : (gana.diezmo || null);
   out.ajustesMod = Math.max(a.ajustesMod || 0, b.ajustesMod || 0);
   out.ultPago = a.ultPago;
   if (!out.cats.length) out.cats = CATS_BASE.map(c => ({...c}));
