@@ -1062,7 +1062,7 @@ const PISTAS = [
   [['celular','telefono','servicios'], 'celular telcel att recarga'],
   [['servicios'], 'netflix spotify disney youtube hbo prime naturgy servicio'],
   [['salud'], 'farmacia doctor medico medicina consulta dentista similares benavides hospital laboratorio analisis'],
-  [['diezmo'], 'diezmo ofrenda iglesia'],
+  [['diezmo','iglesia','otros'], 'diezmo diezmos ofrenda ofrendas iglesia primicias'],
   [['seguro'], 'seguro poliza gnp qualitas axa'],
   [['placas'], 'placas tenencia refrendo'],
   [['casa'], 'renta casa muebles ferreteria limpieza refri refrigerador lavadora secadora estufa microondas colchon sala comedor tele television pantalla'],
@@ -1215,7 +1215,11 @@ function interpretar(texto){
 
   // Forma de pago si no la dijiste: la que usas para esa categoria
   const valido = id => pagos.some(p => p.id === id) ? id : null;
-  if (!pago) pago = tipo === 'i' ? (valido('transfer') || 'efectivo') : ((cat && pagoFavorito(cat)) || valido(datos.ultPago) || 'efectivo');
+  if (!pago) {
+    pago = tipo === 'i' ? (valido('transfer') || 'efectivo') : ((cat && pagoFavorito(cat)) || valido(datos.ultPago) || 'efectivo');
+    // El diezmo no se da con tarjeta de credito: si no dices como, efectivo
+    if (tipo !== 'i' && esCredito(pago) && /diezmo|ofrenda|iglesia|primicia/.test(sinAcentos(texto))) pago = 'efectivo';
+  }
   if (!esCredito(pago) || tipo === 'i') meses = 0;
 
   // Nota: lo que sobra, sin relleno en las orillas
