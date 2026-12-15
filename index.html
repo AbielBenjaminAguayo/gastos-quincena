@@ -189,6 +189,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .hero .barra{margin-top:12px}
 .hmini{font-size:13px;color:#cfe9d9;margin-top:10px}
 .hmini b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.hmini .nw{white-space:nowrap}
 #pagInicio section{margin:24px 16px 0}
 #pagInicio section.flota{margin-top:-28px;position:relative;z-index:2}
 .flota .linea{box-shadow:0 12px 30px rgba(10,40,25,.16)}
@@ -879,6 +880,27 @@ function corteInicial(c){
   if (!ms || ms < 1.6e12 || ms > Date.now() + 864e5) return null;
   const d = new Date(ms); return ultCorteAl(c, iso(d.getFullYear(), d.getMonth(), d.getDate()));
 }
+// Pagos a tarjeta que cubren la deuda que ya traias antes de usar la app ("Saldo del ultimo corte"):
+// esas compras nunca se registraron como gastos, asi que ese pago si sale de tu dinero.
+// El resto de los pagos no se resta otra vez: esas compras ya se contaron cuando las registraste.
+// Devuelve { idDelPago: monto que cubre deuda anterior }
+function deudaAnterior(){
+  const res = {};
+  for (const c of datos.cuentas) {
+    let resta = c.tipo === 'credito' ? Number(c.inicial) || 0 : 0;
+    if (resta <= 0) continue;
+    const ci = corteInicial(c);
+    const pagos = datos.abonos.filter(a => a.cuenta === c.id && !a.bonif && (!ci || a.fecha > ci))
+      .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.creado || 0) - (b.creado || 0));
+    for (const a of pagos) {
+      if (resta <= 0) break;
+      const cubre = Math.min(resta, Number(a.monto) || 0);
+      if (cubre > 0) res[a.id] = cubre;
+      resta = Math.round((resta - cubre) * 100) / 100;
+    }
+  }
+  return res;
+}
 function estadoTdc(c){
   const k = cortesDe(c);
   const compras = todosGastos().filter(g => g.pago === c.id);
@@ -1213,8 +1235,8 @@ function frecuentes(){
 }
 const AYUDA = {
   gastado: ['Gastado', '<p>Todo lo que gastaste en este periodo, sin importar cómo pagaste: efectivo, débito, tarjeta de crédito o vales.</p><p>De las compras a meses solo cuenta la mensualidad.</p>'],
-  disponible: ['Disponible', '<p>Lo que te queda de lo que te entró (sueldo y otros ingresos) después de tus gastos.</p><p>Lo que pagas con <b>vales</b> no se resta, porque no sale de tu sueldo.</p><p>Lo que pagas con <b>tarjeta de crédito</b> sí se resta: es dinero que vas a tener que pagar.</p>'],
-  estado: ['¿Cómo voy?', '<p>Te dice cuánto te queda para lo que falta del periodo y cuánto puedes gastar por día.</p><p>Si pusiste un <b>presupuesto</b> en Ajustes, lo calcula con él. Si no, con lo que te entró.</p><p>🟢 Vas bien<br>🟡 Ya usaste más del 80%<br>🔴 Ya te pasaste</p>'],
+  disponible: ['Disponible', '<p>Lo que te queda de lo que te entró (sueldo y otros ingresos) después de tus gastos.</p><p>Lo que pagas con <b>vales</b> no se resta, porque no sale de tu sueldo.</p><p>Lo que compras con <b>tarjeta de crédito</b> se resta el día que lo compras: es dinero que vas a tener que pagar.</p><p>Por eso, cuando <b>pagas la tarjeta</b>, no se vuelve a restar (sería contarlo dos veces). Solo se resta lo que pagas de la <b>deuda que ya traías</b> antes de usar la app.</p>'],
+  estado: ['¿Cómo voy?', '<p>Te dice cuánto te queda para lo que falta del periodo y cuánto puedes gastar por día.</p><p>Si pusiste un <b>presupuesto</b> en Ajustes, lo calcula con él. Si no, con lo que te entró.</p><p>🟢 Vas bien<br>🟡 Ya usaste más del 80%<br>🔴 Ya te pasaste</p><p><b>¿Y los pagos a tus tarjetas?</b> Lo que compras con tarjeta se resta cuando lo compras, así que el pago no se resta otra vez. Solo se resta lo que pagas de la <b>deuda de antes</b>: lo que ya debías cuando diste de alta la tarjeta.</p>'],
   fijos: ['Fijos sin cargar', '<p>Son los gastos e ingresos que se repiten cada quincena: sueldo, diezmo, renta, la recarga de vales…</p><p>Toca <b>Cargar</b> y se registran todos de una vez.</p><p>Los cambias en <b>Ajustes → Fijos</b>.</p>'],
   rapido: ['Agregar rápido', '<p>Aquí salen los gastos que más repites (mismo monto, categoría y forma de pago).</p><p>Con <b>un toque</b> se guardan con la fecha de hoy. Si fue por error, toca <b>Deshacer</b> en el aviso que sale arriba.</p><p>Para cambiar uno ya guardado, tócalo en Movimientos.</p>'],
   tarjetas: ['Tarjetas y vales', '<p><b>Cantidad grande:</b> lo que tienes que pagar del último corte antes de la fecha límite, para no pagar intereses.</p><p><b>Siguiente:</b> lo que llevas comprado para el próximo corte. Eso todavía no lo tienes que pagar.</p><p><b>Deuda:</b> todo lo que debes en la tarjeta, contando las mensualidades que vienen.</p><p><b>Vales:</b> el saldo que te queda. Se recarga cuando cargas tus fijos.</p><p>Toca una tarjeta para ver el detalle y registrar un pago.</p>'],
@@ -1240,7 +1262,10 @@ function pintar(){
   const ingresos = datos.ingresos.filter(g => enRango(r, g));
   const abonos = datos.abonos.filter(g => enRango(r, g));
   const tg = suma(gastos), ti = suma(ingresos);
-  const tgDinero = suma(gastos.filter(g => !esVale(g.pago))); // lo pagado con vales no sale de tu dinero
+  const dAntMap = deudaAnterior();
+  const dAnt = suma(abonos.filter(a => dAntMap[a.id]).map(a => ({ monto: dAntMap[a.id] }))); // deuda de antes que pagaste
+  // lo pagado con vales no sale de tu dinero; lo que pagas de deuda de antes si
+  const tgDinero = suma(gastos.filter(g => !esVale(g.pago))) + dAnt;
   $('total').textContent = fmt(tg);
 
   const hayIng = ti > 0 || datos.fijos.some(f => f.tipo === 'i');
@@ -1294,7 +1319,7 @@ function pintar(){
     : 'Llevas gastado') + ` · ${conLimite ? (dias === 1 ? 'último día' : `faltan ${dias} días`) : corto}`;
   $('hBig').textContent = fmt(conLimite ? Math.abs(resta) : tg);
   $('hBig').classList.toggle('neg', conLimite && resta < 0);
-  $('hMini').innerHTML = [conLimite ? `Gastado <b>${fmt(tg)}</b>` : '', ti ? `Entró <b>${fmt(ti)}</b>` : '', presu ? `Presupuesto <b>${fmt(presu)}</b>` : ''].filter(Boolean).join(' · ');
+  $('hMini').innerHTML = [conLimite ? `Gastado <b>${fmt(tg)}</b>` : '', conLimite && dAnt && !presu ? `Deuda de antes <b>${fmt(dAnt)}</b>` : '', ti ? `Entró <b>${fmt(ti)}</b>` : '', presu ? `Presupuesto <b>${fmt(presu)}</b>` : ''].filter(Boolean).map(x => `<span class="nw">${x}</span>`).join(' · ');
   $('sem').className = 'sem ' + color;
   $('estadoTxt').innerHTML = txt;
   const verBarra = limite > 0 && momento !== 'futuro';
@@ -1439,7 +1464,13 @@ function movHTML(g){
     if (g.t === 'i') { cls = ' ing'; signo = '+'; }
   }
   const p = g.t !== 'a' ? pagoDe(g.pago) : null;
-  const detalle = [g.nota && g.nota !== n ? g.nota : '', p ? p.n : ''].filter(Boolean).join(' · ');
+  let porque = '';
+  if (g.t === 'a' && !g.bonif && (ctaDe(g.cuenta) || {}).tipo === 'credito') {
+    const cubre = deudaAnterior()[g.id] || 0;
+    porque = !cubre ? 'Ya estaba en tus gastos'
+      : cubre < g.monto - 0.005 ? `${fmt(cubre)} de deuda de antes` : 'Deuda de antes · se resta';
+  }
+  const detalle = [g.nota && g.nota !== n ? g.nota : '', p ? p.n : '', porque].filter(Boolean).join(' · ');
   return `<div class="mov" data-id="${escapar(g.id)}" data-t="${g.t}"><span class="e">${escapar(e)}</span>
     <div class="t"><b>${escapar(n)}</b>${detalle ? `<span>${escapar(detalle)}</span>` : ''}</div>
     <span class="m${cls}">${signo}${fmt(g.monto)}</span></div>`;
